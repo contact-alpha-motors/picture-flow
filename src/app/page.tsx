@@ -13,18 +13,11 @@ export default function Home() {
       <header className="px-4 lg:px-6 h-16 flex items-center bg-background/95 backdrop-blur-sm sticky top-0 z-50">
         <Link href="#" className="flex items-center justify-center" prefetch={false}>
           <Camera className="h-6 w-6 text-primary" />
-          <span className="sr-only">FlashFrame</span>
+          <span className="sr-only">FOLD Production</span>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6">
-          <Link
-            href="/dashboard"
-            className="text-sm font-medium hover:underline underline-offset-4"
-            prefetch={false}
-          >
-            For Photographers
-          </Link>
           <Button asChild>
-            <Link href="/dashboard">Get Started</Link>
+            <Link href="/dashboard">Login</Link>
           </Button>
         </nav>
       </header>
@@ -35,16 +28,16 @@ export default function Home() {
               <div className="flex flex-col justify-center space-y-4">
                 <div className="space-y-2">
                   <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none font-headline">
-                    Capture. Share. Sell. Your photos, your way.
+                    Media Management for FOLD Production
                   </h1>
                   <p className="max-w-[600px] text-muted-foreground md:text-xl">
-                    FlashFrame makes it easy for event photographers to share and sell their work. Upload your media, generate a QR code, and let your clients browse and purchase instantly.
+                    An internal tool to easily manage media during events. Upload media, generate a QR code for a gallery, and let clients view and select images.
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
                   <Button asChild size="lg">
                     <Link href="/dashboard">
-                      Start Selling
+                      Go to Dashboard
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
                   </Button>
@@ -73,9 +66,9 @@ export default function Home() {
             <div className="flex flex-col items-center justify-center space-y-4 text-center">
               <div className="space-y-2">
                 <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">Key Features</div>
-                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">How FlashFrame Works</h2>
+                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">How It Works</h2>
                 <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                  A seamless experience for both photographers and their clients.
+                  A seamless experience for photographers and clients.
                 </p>
               </div>
             </div>
@@ -95,7 +88,7 @@ export default function Home() {
               <div className="grid gap-1 text-center">
                 <h3 className="text-lg font-bold font-headline">Instant Downloads</h3>
                 <p className="text-sm text-muted-foreground">
-                  Once purchased, download your high-resolution, watermark-free photos immediately to your device.
+                  Once purchased, download high-resolution, watermark-free photos immediately to any device.
                 </p>
               </div>
             </div>
@@ -103,7 +96,7 @@ export default function Home() {
         </section>
       </main>
       <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
-        <p className="text-xs text-muted-foreground">&copy; 2024 FlashFrame. All rights reserved.</p>
+        <p className="text-xs text-muted-foreground">&copy; 2024 FOLD Production. All rights reserved.</p>
         <nav className="sm:ml-auto flex gap-4 sm:gap-6">
           <Link href="#" className="text-xs hover:underline underline-offset-4" prefetch={false}>
             Terms of Service

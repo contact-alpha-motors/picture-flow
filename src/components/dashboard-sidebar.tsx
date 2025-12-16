@@ -38,7 +38,7 @@ export function DashboardSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2">
           <Camera className="w-6 h-6 text-primary" />
-          <h1 className="text-xl font-semibold font-headline text-primary">FlashFrame</h1>
+          <h1 className="text-xl font-semibold font-headline text-primary">FOLD</h1>
         </div>
       </SidebarHeader>
       <SidebarContent>

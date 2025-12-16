@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'FlashFrame',
-  description: 'Capture. Share. Sell.',
+  title: 'FOLD Production',
+  description: 'Media management for events.',
 };
 
 export default function RootLayout({

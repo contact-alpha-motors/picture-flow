@@ -67,7 +67,7 @@ export default function GalleryPage({ params }: { params: { id: string } }) {
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <Camera className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold font-headline hidden sm:inline">FlashFrame</span>
+            <span className="text-xl font-bold font-headline hidden sm:inline">FOLD Production</span>
           </Link>
           <div className="text-center">
             <h1 className="text-lg font-semibold font-headline">{eventName}</h1>
@@ -123,7 +123,7 @@ export default function GalleryPage({ params }: { params: { id: string } }) {
                   {!isPurchased && (
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none">
                       <ShieldCheck className="w-16 h-16 text-white/50" />
-                      <p className="absolute bottom-2 left-2 text-xs text-white/70 font-bold">FlashFrame Watermark</p>
+                      <p className="absolute bottom-2 left-2 text-xs text-white/70 font-bold">FOLD Production</p>
                     </div>
                   )}
 
