@@ -26,8 +26,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/dashboard", label: "Dashboard", icon: Home },
-  { href: "/dashboard/events", label: "Events", icon: ImageIcon },
+  { href: "/dashboard", label: "Tableau de bord", icon: Home },
+  { href: "/dashboard/events", label: "Événements", icon: ImageIcon },
 ];
 
 export function DashboardSidebar() {
@@ -61,15 +61,15 @@ export function DashboardSidebar() {
       <SidebarFooter>
          <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton tooltip={{ children: "Settings" }}>
+                <SidebarMenuButton tooltip={{ children: "Paramètres" }}>
                     <Settings className="h-4 w-4" />
-                    <span>Settings</span>
+                    <span>Paramètres</span>
                 </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-                <SidebarMenuButton tooltip={{ children: "Logout" }}>
+                <SidebarMenuButton tooltip={{ children: "Déconnexion" }}>
                     <LogOut className="h-4 w-4" />
-                    <span>Logout</span>
+                    <span>Déconnexion</span>
                 </SidebarMenuButton>
             </SidebarMenuItem>
          </SidebarMenu>

@@ -31,12 +31,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
 
-const mediaItems = PlaceHolderImages.filter(p => p.id.startsWith("wedding-")).map(p => ({...p, price: 5.00}));
+const mediaItems = PlaceHolderImages.filter(p => p.id.startsWith("wedding-")).map(p => ({...p, price: 3000}));
 
 export default function GalleryPageClient({ params }: { params: { id: string } }) {
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [isPurchased, setIsPurchased] = useState(false);
-  const eventName = "Johnson & Lee Wedding";
+  const eventName = "Mariage Johnson & Lee";
 
   const handleSelect = (id: string, isChecked: boolean) => {
     if (isChecked) {
@@ -46,13 +46,13 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
     }
   };
 
-  const totalCost = selectedItems.length * 5.00;
+  const totalCost = selectedItems.length * 3000;
 
   const handlePurchase = () => {
     setIsPurchased(true);
     toast({
-      title: "Purchase Successful!",
-      description: "You can now download your photos.",
+      title: "Achat réussi !",
+      description: "Vous pouvez maintenant télécharger vos photos.",
     });
   };
 
@@ -71,7 +71,7 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
           </Link>
           <div className="text-center">
             <h1 className="text-lg font-semibold font-headline">{eventName}</h1>
-            <p className="text-sm text-muted-foreground">Event ID: {params.id}</p>
+            <p className="text-sm text-muted-foreground">ID de l'événement: {params.id}</p>
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
@@ -82,20 +82,20 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button disabled={selectedItems.length === 0}>
-                  Checkout (${totalCost.toFixed(2)})
+                  Payer ({totalCost.toLocaleString('fr')} FCFA)
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle className="font-headline">Confirm Your Purchase</AlertDialogTitle>
+                  <AlertDialogTitle className="font-headline">Confirmez votre achat</AlertDialogTitle>
                   <AlertDialogDescription>
-                    You are about to purchase {selectedItems.length} item(s) for a total of ${totalCost.toFixed(2)}.
-                    After purchase, the watermarks will be removed and you will be able to download the high-resolution files.
+                    Vous êtes sur le point d'acheter {selectedItems.length} article(s) pour un total de {totalCost.toLocaleString('fr')} FCFA.
+                    Après l'achat, les filigranes seront supprimés et vous pourrez télécharger les fichiers en haute résolution.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handlePurchase}>Confirm Purchase</AlertDialogAction>
+                  <AlertDialogCancel>Annuler</AlertDialogCancel>
+                  <AlertDialogAction onClick={handlePurchase}>Confirmer l'achat</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -137,13 +137,13 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
                                     onCheckedChange={(checked) => handleSelect(item.id, !!checked)}
                                     className="border-white text-primary data-[state=checked]:bg-primary"
                                 />
-                                <span className="text-white font-bold text-sm">${item.price.toFixed(2)}</span>
+                                <span className="text-white font-bold text-sm">{item.price.toLocaleString('fr')} FCFA</span>
                             </label>
                         </div>
                      ) : (
                         <Button size="sm" onClick={() => handleDownload(item.imageUrl)}>
                             <Download className="mr-2 h-4 w-4" />
-                            Download
+                            Télécharger
                         </Button>
                      )}
                   </div>

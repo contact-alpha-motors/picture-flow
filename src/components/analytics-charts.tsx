@@ -9,27 +9,27 @@ import {
 } from "@/components/ui/chart";
 
 const salesData = [
-  { month: "January", desktop: 186, mobile: 80 },
-  { month: "February", desktop: 305, mobile: 200 },
-  { month: "March", desktop: 237, mobile: 120 },
-  { month: "April", desktop: 73, mobile: 190 },
-  { month: "May", desktop: 209, mobile: 130 },
-  { month: "June", desktop: 214, mobile: 140 },
+  { month: "Janvier", desktop: 186, mobile: 80 },
+  { month: "Février", desktop: 305, mobile: 200 },
+  { month: "Mars", desktop: 237, mobile: 120 },
+  { month: "Avril", desktop: 73, mobile: 190 },
+  { month: "Mai", desktop: 209, mobile: 130 },
+  { month: "Juin", desktop: 214, mobile: 140 },
 ];
 
 const viewsData = [
-    { name: 'Jan', "Gala 2024": 4000, "Wedding Fest": 2400 },
-    { name: 'Feb', "Gala 2024": 3000, "Wedding Fest": 1398 },
-    { name: 'Mar', "Gala 2024": 2000, "Wedding Fest": 9800 },
-    { name: 'Apr', "Gala 2024": 2780, "Wedding Fest": 3908 },
-    { name: 'May', "Gala 2024": 1890, "Wedding Fest": 4800 },
-    { name: 'Jun', "Gala 2024": 2390, "Wedding Fest": 3800 },
-    { name: 'Jul', "Gala 2024": 3490, "Wedding Fest": 4300 },
+    { name: 'Jan', "Gala 2024": 4000, "Festival Mariage": 2400 },
+    { name: 'Fév', "Gala 2024": 3000, "Festival Mariage": 1398 },
+    { name: 'Mar', "Gala 2024": 2000, "Festival Mariage": 9800 },
+    { name: 'Avr', "Gala 2024": 2780, "Festival Mariage": 3908 },
+    { name: 'Mai', "Gala 2024": 1890, "Festival Mariage": 4800 },
+    { name: 'Jui', "Gala 2024": 2390, "Festival Mariage": 3800 },
+    { name: 'Juil', "Gala 2024": 3490, "Festival Mariage": 4300 },
 ];
 
 const chartConfigSales = {
   desktop: {
-    label: "Desktop",
+    label: "Bureau",
     color: "hsl(var(--primary))",
   },
   mobile: {
@@ -43,8 +43,8 @@ const chartConfigViews = {
     label: "Gala 2024",
     color: "hsl(var(--primary))",
   },
-  "Wedding Fest": {
-    label: "Wedding Fest",
+  "Festival Mariage": {
+    label: "Festival Mariage",
     color: "hsl(var(--accent))",
   },
 }
@@ -81,7 +81,7 @@ export function ViewsChart() {
                 <Tooltip content={<ChartTooltipContent />} />
                 <Legend content={<ChartLegend content={<ChartLegendContent />} />} />
                 <Line type="monotone" dataKey="Gala 2024" stroke="var(--color-Gala 2024)" />
-                <Line type="monotone" dataKey="Wedding Fest" stroke="var(--color-Wedding Fest)" />
+                <Line type="monotone" dataKey="Festival Mariage" stroke="var(--color-Festival Mariage)" />
             </LineChart>
         </ChartContainer>
     );

@@ -24,7 +24,7 @@ export default function DashboardLayout({
             </div>
             <div className="flex items-center gap-2 ml-auto">
                 <Button variant="ghost" size="sm" asChild>
-                    <Link href="/">Home</Link>
+                    <Link href="/">Accueil</Link>
                 </Button>
             </div>
           </div>

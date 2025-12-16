@@ -28,43 +28,43 @@ import {
 const events = [
   {
     id: "evt_1",
-    name: "Johnson & Lee Wedding",
+    name: "Mariage Johnson & Lee",
     date: "2024-06-15",
-    status: "Published",
+    status: "Publié",
     views: "12,403",
-    sales: "$5,430.00",
+    sales: "3,258,000 FCFA",
   },
   {
     id: "evt_2",
-    name: "InnovateTech Conference 2024",
+    name: "Conférence InnovateTech 2024",
     date: "2024-05-20",
-    status: "Published",
+    status: "Publié",
     views: "8,921",
-    sales: "$3,210.50",
+    sales: "1,926,300 FCFA",
   },
   {
     id: "evt_3",
-    name: "Summer Music Fest",
+    name: "Festival de Musique d'Été",
     date: "2024-07-04",
-    status: "Draft",
+    status: "Brouillon",
     views: "0",
-    sales: "$0.00",
+    sales: "0 FCFA",
   },
   {
     id: "evt_4",
-    name: "Emily's 30th Birthday",
+    name: "30e Anniversaire d'Emily",
     date: "2024-06-22",
-    status: "Published",
+    status: "Publié",
     views: "2,105",
-    sales: "$850.00",
+    sales: "510,000 FCFA",
   },
   {
     id: "evt_5",
-    name: "Charity Gala 2024",
+    name: "Gala de Charité 2024",
     date: "2024-04-12",
-    status: "Archived",
+    status: "Archivé",
     views: "25,842",
-    sales: "$12,890.00",
+    sales: "7,734,000 FCFA",
   },
 ];
 
@@ -73,33 +73,33 @@ export default function EventsPage() {
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Events</h1>
+          <h1 className="text-3xl font-bold font-headline">Événements</h1>
           <p className="text-muted-foreground">
-            Manage your photography events.
+            Gérez vos événements de photographie.
           </p>
         </div>
         <Button asChild>
           <Link href="/dashboard/events/new">
             <PlusCircle className="mr-2 h-4 w-4" />
-            Create New Event
+            Créer un Nouvel Événement
           </Link>
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Your Events</CardTitle>
-          <CardDescription>A list of all your events.</CardDescription>
+          <CardTitle>Vos Événements</CardTitle>
+          <CardDescription>La liste de tous vos événements.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Event</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Événement</TableHead>
+                <TableHead>Statut</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead>Views</TableHead>
-                <TableHead className="text-right">Sales</TableHead>
+                <TableHead>Vues</TableHead>
+                <TableHead className="text-right">Ventes</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -110,7 +110,7 @@ export default function EventsPage() {
                 <TableRow key={event.id}>
                   <TableCell className="font-medium">{event.name}</TableCell>
                   <TableCell>
-                    <Badge variant={event.status === 'Published' ? 'default' : event.status === 'Draft' ? 'secondary' : 'outline'}>
+                    <Badge variant={event.status === 'Publié' ? 'default' : event.status === 'Brouillon' ? 'secondary' : 'outline'}>
                       {event.status}
                     </Badge>
                   </TableCell>
@@ -122,14 +122,14 @@ export default function EventsPage() {
                       <DropdownMenuTrigger asChild>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
                           <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
+                          <span className="sr-only">Ouvrir le menu</span>
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem asChild><Link href="/dashboard/events/sample-event">View Details</Link></DropdownMenuItem>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem>Delete</DropdownMenuItem>
+                        <DropdownMenuItem asChild><Link href="/dashboard/events/sample-event">Voir les détails</Link></DropdownMenuItem>
+                        <DropdownMenuItem>Modifier</DropdownMenuItem>
+                        <DropdownMenuItem>Supprimer</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
