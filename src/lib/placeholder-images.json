@@ -1,3 +1,76 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero",
+      "description": "A photographer capturing a moment at an event.",
+      "imageUrl": "https://images.unsplash.com/photo-1579781912746-a69600e6b18c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxldmVudCUyMHBob3RvZ3JhcGhlcnxlbnwwfHx8fDE3NjU4Nzg5MTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "event photographer"
+    },
+    {
+      "id": "wedding-1",
+      "description": "A couple at their wedding.",
+      "imageUrl": "https://images.unsplash.com/photo-1621801306185-8c0ccf9c8eb8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx3ZWRkaW5nJTIwY291cGxlfGVufDB8fHx8MTc2NTgwNjg2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wedding couple"
+    },
+    {
+      "id": "wedding-2",
+      "description": "Wedding reception details.",
+      "imageUrl": "https://images.unsplash.com/photo-1647296020388-787fdae78e3c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHx3ZWRkaW5nJTIwcmVjZXB0aW9ufGVufDB8fHx8MTc2NTg0MjIxMnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wedding reception"
+    },
+    {
+      "id": "wedding-3",
+      "description": "Guests dancing at a wedding.",
+      "imageUrl": "https://images.unsplash.com/photo-1639331309653-5d3dc5e1486b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHx3ZWRkaW5nJTIwZGFuY2luZ3xlbnwwfHx8fDE3NjU4Nzg5MTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wedding dancing"
+    },
+    {
+      "id": "wedding-4",
+      "description": "Wedding cake.",
+      "imageUrl": "https://images.unsplash.com/photo-1623428454614-abaf00244e52?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx3ZWRkaW5nJTIwY2FrZXxlbnwwfHx8fDE3NjU4NTkxODV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wedding cake"
+    },
+    {
+      "id": "wedding-5",
+      "description": "Bride and groom smiling.",
+      "imageUrl": "https://images.unsplash.com/photo-1726766406089-0308c800b6b2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxoYXBweSUyMGNvdXBsZXxlbnwwfHx8fDE3NjU4NjA0NTl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "happy couple"
+    },
+    {
+      "id": "concert-1",
+      "description": "A band playing on stage.",
+      "imageUrl": "https://images.unsplash.com/photo-1613210434051-4b00d62d03fb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8Y29uY2VydCUyMHN0YWdlfGVufDB8fHx8MTc2NTg3MDc2MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "concert stage"
+    },
+    {
+      "id": "concert-2",
+      "description": "Crowd at a music festival.",
+      "imageUrl": "https://images.unsplash.com/photo-1603190287605-e6ade32fa852?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxtdXNpYyUyMGZlc3RpdmFsfGVufDB8fHx8MTc2NTg0MjQzNXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "music festival"
+    },
+    {
+      "id": "concert-3",
+      "description": "Singer performing.",
+      "imageUrl": "https://images.unsplash.com/photo-1597169428734-9e8bfb346cb2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxzaW5nZXIlMjBwZXJmb3JtYW5jZXxlbnwwfHx8fDE3NjU4Nzg5MTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "singer performance"
+    },
+    {
+      "id": "corporate-1",
+      "description": "People at a conference.",
+      "imageUrl": "https://images.unsplash.com/photo-1560439514-4e9645039924?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxidXNpbmVzcyUyMGNvbmZlcmVuY2V8ZW58MHx8fHwxNzY1ODUwMjAwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "business conference"
+    },
+    {
+      "id": "corporate-2",
+      "description": "Speaker on stage at a corporate event.",
+      "imageUrl": "https://images.unsplash.com/photo-1762968286778-60e65336d5ca?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxjb3Jwb3JhdGUlMjBzcGVha2VyfGVufDB8fHx8MTc2NTg3ODkxM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "corporate speaker"
+    },
+    {
+      "id": "corporate-3",
+      "description": "Networking at a business event.",
+      "imageUrl": "https://images.unsplash.com/photo-1561489396-888724a1543d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxidXNpbmVzcyUyMG5ldHdvcmtpbmd8ZW58MHx8fHwxNzY1ODM2MTc4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "business networking"
+    }
+  ]
 }
