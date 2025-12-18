@@ -13,6 +13,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  AlertCircle,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
@@ -69,7 +70,7 @@ export default function GalleryPageClient() {
     return doc(firestore, 'events', eventId as string);
   }, [firestore, eventId]);
 
-  const { data: event, isLoading: isLoadingEvent } = useDoc<EventData>(publicEventRef);
+  const { data: event, isLoading: isLoadingEvent, error: eventError } = useDoc<EventData>(publicEventRef);
 
   const mediaQuery = useMemoFirebase(() => {
     // We get photographerId and eventId from the public event document now
@@ -77,7 +78,7 @@ export default function GalleryPageClient() {
     return query(collection(firestore, 'photographers', event.photographerId, 'events', eventId as string, 'media'));
   }, [firestore, event, eventId]);
 
-  const { data: mediaItems, isLoading: isLoadingMedia } = useCollection<Media>(mediaQuery);
+  const { data: mediaItems, isLoading: isLoadingMedia, error: mediaError } = useCollection<Media>(mediaQuery);
   
   const showNextImage = useCallback(() => {
     if (selectedImageIndex !== null && mediaItems) {
@@ -149,13 +150,28 @@ export default function GalleryPageClient() {
     // Keep the lightbox open to allow further browsing.
   };
 
-  const isLoading = isLoadingEvent || isLoadingMedia;
+  const isLoading = isLoadingEvent || (event && isLoadingMedia);
 
-  if (isLoading && !mediaItems && !event) {
+  if (isLoading) {
     return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
   
-  if (!isLoading && !event) {
+  if (eventError || mediaError) {
+    return (
+        <div className="flex h-screen items-center justify-center text-center">
+            <div>
+                <AlertCircle className="mx-auto h-12 w-12 mb-4 text-destructive" />
+                <h1 className="text-2xl font-bold">Erreur de chargement</h1>
+                <p className="text-muted-foreground">Nous n'avons pas pu charger la galerie. Veuillez réessayer plus tard.</p>
+                <Button asChild variant="link" className="mt-4">
+                    <Link href="/">Retour à l'accueil</Link>
+                </Button>
+            </div>
+        </div>
+    );
+  }
+
+  if (!event) {
     return (
         <div className="flex h-screen items-center justify-center text-center">
           <div>
@@ -339,4 +355,5 @@ export default function GalleryPageClient() {
       )}
     </div>
   );
-}
+
+    
