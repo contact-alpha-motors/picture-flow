@@ -29,8 +29,8 @@ import { CalendarIcon, Loader } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams } from "next/navigation";
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
-import { doc, updateDoc, setDoc } from "firebase/firestore";
+import { useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { doc, updateDoc } from "firebase/firestore";
 import { useState, useEffect } from "react";
 
 const formSchema = z.object({
@@ -57,14 +57,13 @@ export default function EditEventPage() {
   const params = useParams<{ id: string }>();
   const eventId = params.id;
   const { toast } = useToast();
-  const auth = useAuth();
   const firestore = useFirestore();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const eventRef = useMemoFirebase(() => {
-    if (!auth.currentUser || !eventId) return null;
-    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', eventId);
-  }, [firestore, auth.currentUser, eventId]);
+    if (!eventId) return null;
+    return doc(firestore, 'events', eventId);
+  }, [firestore, eventId]);
 
   const { data: event, isLoading: isLoadingEvent } = useDoc<EventData>(eventRef);
 
@@ -89,7 +88,7 @@ export default function EditEventPage() {
   }, [event, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!auth.currentUser || !firestore || !eventId) {
+    if (!firestore || !eventId) {
       toast({
         variant: "destructive",
         title: "Erreur",
@@ -100,9 +99,7 @@ export default function EditEventPage() {
     setIsSubmitting(true);
 
     try {
-      const photographerId = auth.currentUser.uid;
-      const photographerEventRef = doc(firestore, 'photographers', photographerId, 'events', eventId);
-      const publicEventRef = doc(firestore, 'events', eventId);
+      const eventDocRef = doc(firestore, 'events', eventId);
 
       const updatedData = {
         name: values.eventName,
@@ -111,18 +108,8 @@ export default function EditEventPage() {
         pricePerPhoto: values.pricePerPhoto,
       };
 
-      // Update photographer's private event doc
-      await updateDoc(photographerEventRef, updatedData);
+      await updateDoc(eventDocRef, updatedData);
       
-      // Update or create public lookup doc. Use setDoc with merge to be safe.
-      await setDoc(publicEventRef, {
-        id: eventId,
-        name: values.eventName,
-        eventDate: values.eventDate,
-        pricePerPhoto: values.pricePerPhoto,
-        photographerId: photographerId
-      }, { merge: true });
-
       toast({
         title: "Événement mis à jour !",
         description: "Les modifications ont été enregistrées avec succès.",

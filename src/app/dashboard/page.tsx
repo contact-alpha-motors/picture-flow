@@ -1,3 +1,4 @@
+
 'use client';
 import {
   Card,
@@ -7,7 +8,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DollarSign, Eye, ShoppingCart, Users, Loader, Calendar as CalendarIcon, ExternalLink } from "lucide-react";
-import { SalesChart, ViewsChart } from "@/components/analytics-charts";
 import {
   Table,
   TableBody,
@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Image from "next/image";
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit } from "firebase/firestore";
 import Link from "next/link";
 import { format } from 'date-fns';
@@ -40,25 +40,24 @@ type Media = {
 }
 
 export default function DashboardPage() {
-    const auth = useAuth();
     const firestore = useFirestore();
 
     const eventsQuery = useMemoFirebase(() => {
-        if (!auth.currentUser) return null;
+        if (!firestore) return null;
         return query(
-          collection(firestore, 'photographers', auth.currentUser.uid, 'events'),
+          collection(firestore, 'events'),
           orderBy('eventDate', 'desc')
         );
-    }, [firestore, auth.currentUser]);
+    }, [firestore]);
 
     const recentEventsQuery = useMemoFirebase(() => {
-        if (!auth.currentUser) return null;
+        if (!firestore) return null;
         return query(
-          collection(firestore, 'photographers', auth.currentUser.uid, 'events'),
+          collection(firestore, 'events'),
           orderBy('eventDate', 'desc'),
           limit(5)
         );
-    }, [firestore, auth.currentUser]);
+    }, [firestore]);
 
 
     const { data: events, isLoading: isLoadingEvents } = useCollection<Event>(eventsQuery);

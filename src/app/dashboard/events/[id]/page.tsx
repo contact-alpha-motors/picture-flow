@@ -10,7 +10,7 @@ import {
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Download, Link as LinkIcon, Loader, Images, ExternalLink, Camera } from "lucide-react";
-import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
+import { useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
 import { collection, doc, query } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -29,7 +29,6 @@ function EventDetailsClientPage() {
   const eventId = params.id;
   const { toast } = useToast();
   
-  const auth = useAuth();
   const firestore = useFirestore();
 
   const [galleryUrl, setGalleryUrl] = useState('');
@@ -42,16 +41,16 @@ function EventDetailsClientPage() {
 
 
   const eventRef = useMemoFirebase(() => {
-    if (!auth.currentUser || !eventId) return null;
-    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', eventId);
-  }, [firestore, auth.currentUser, eventId]);
+    if (!eventId) return null;
+    return doc(firestore, 'events', eventId);
+  }, [firestore, eventId]);
 
   const { data: event, isLoading: isLoadingEvent } = useDoc<{ name: string }>(eventRef);
 
   const mediaQuery = useMemoFirebase(() => {
-    if (!auth.currentUser || !eventId) return null;
-    return query(collection(firestore, 'photographers', auth.currentUser.uid, 'events', eventId, 'media'));
-  }, [firestore, auth.currentUser, eventId]);
+    if (!eventId) return null;
+    return query(collection(firestore, 'events', eventId, 'media'));
+  }, [firestore, eventId]);
 
   const { data: media, isLoading: isLoadingMedia } = useCollection<Media>(mediaQuery);
 

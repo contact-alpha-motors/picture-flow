@@ -7,17 +7,16 @@ import { Button } from '@/components/ui/button';
 import {
   ChevronLeft,
   ChevronRight,
-  UploadCloud,
-  X,
+  Ban,
   Loader,
   Camera,
-  Ban,
+  X,
 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
-import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection, query } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useParams } from 'next/navigation';
@@ -39,20 +38,19 @@ export default function EventGalleryManagementPage() {
 
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
 
-  const auth = useAuth();
   const firestore = useFirestore();
 
   const eventRef = useMemoFirebase(() => {
-    if (!auth.currentUser || !eventId) return null;
-    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', eventId);
-  }, [firestore, auth.currentUser, eventId]);
+    if (!eventId) return null;
+    return doc(firestore, 'events', eventId);
+  }, [firestore, eventId]);
 
-  const { data: event, isLoading: isLoadingEvent } = useDoc<{ name: string, photographerId: string, pricePerPhoto: number }>(eventRef);
+  const { data: event, isLoading: isLoadingEvent } = useDoc<{ name: string }>(eventRef);
 
   const mediaQuery = useMemoFirebase(() => {
-    if (!event?.photographerId || !eventId) return null;
-    return query(collection(firestore, 'photographers', event.photographerId, 'events', eventId, 'media'));
-  }, [firestore, event, eventId]);
+    if (!eventId) return null;
+    return query(collection(firestore, 'events', eventId, 'media'));
+  }, [firestore, eventId]);
 
   const { data: mediaItems, isLoading: isLoadingMedia } = useCollection<Media>(mediaQuery);
 

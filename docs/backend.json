@@ -26,7 +26,7 @@
         },
         "photographerId": {
           "type": "string",
-          "description": "Reference to Photographer. (Relationship: Photographer 1:N Event)"
+          "description": "The UID of the photographer who created the event."
         },
         "status": {
           "type": "string",
@@ -49,41 +49,6 @@
         "eventDate",
         "photographerId",
         "status",
-        "pricePerPhoto"
-      ]
-    },
-    "PublicEvent": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "PublicEvent",
-      "type": "object",
-      "description": "A public-facing document for looking up basic event details without authentication.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Event entity."
-        },
-        "photographerId": {
-          "type": "string",
-          "description": "The UID of the photographer who owns the event."
-        },
-        "name": {
-          "type": "string",
-          "description": "Name of the event."
-        },
-        "eventDate": {
-          "type": "string",
-          "description": "Date and time of the event."
-        },
-        "pricePerPhoto": {
-          "type": "number",
-          "description": "Price per photo for this event."
-        }
-      },
-      "required": [
-        "id",
-        "photographerId",
-        "name",
-        "eventDate",
         "pricePerPhoto"
       ]
     },
@@ -133,32 +98,6 @@
         "isPurchased",
         "price"
       ]
-    },
-    "Photographer": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Photographer",
-      "type": "object",
-      "description": "Represents a photographer who uploads media.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Photographer entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "Name of the photographer."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email address of the photographer.",
-          "format": "email"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "email"
-      ]
     }
   },
   "auth": {
@@ -168,29 +107,17 @@
     ]
   },
   "firestore": {
-    "/photographers/{photographerId}": {
-      "schema": {
-        "$ref": "#/entities/Photographer"
-      },
-      "description": "Stores photographer profiles. The 'photographerId' is the Firebase Auth UID."
-    },
-    "/photographers/{photographerId}/events/{eventId}": {
+    "/events/{eventId}": {
       "schema": {
         "$ref": "#/entities/Event"
       },
-      "description": "Stores event details. Events are owned by the photographer. Includes 'photographerId' to ensure ownership."
+      "description": "A root-level collection for all events."
     },
-    "/photographers/{photographerId}/events/{eventId}/media/{mediaId}": {
-      "schema": {
-        "$ref": "#/entities/Media"
-      },
-      "description": "Stores media files associated with events. Includes denormalized 'photographerId' for authorization independence. Contains 'isPurchased' flag for access control. It includes the denormalized `photographerId` from its parent `event` document, thus enabling Authorization Independence."
-    },
-    "/events/{eventId}": {
-      "schema": {
-        "$ref": "#/entities/PublicEvent"
-      },
-      "description": "A root-level collection for public event lookups. This allows unauthenticated users to find an event's details (like the owner's photographerId) using just the eventId."
+    "/events/{eventId}/media/{mediaId}": {
+        "schema": {
+            "$ref": "#/entities/Media"
+        },
+        "description": "Stores media files associated with a specific event."
     }
   }
 }

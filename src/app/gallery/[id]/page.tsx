@@ -27,7 +27,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import {
   Dialog,
@@ -39,8 +38,8 @@ import { collection, doc, query } from 'firebase/firestore';
 import { useParams } from 'next/navigation';
 
 type EventData = {
+  id: string;
   name: string;
-  photographerId: string;
   pricePerPhoto: number;
 };
 
@@ -64,17 +63,16 @@ export default function GalleryPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  const publicEventRef = useMemoFirebase(() => {
+  const eventRef = useMemoFirebase(() => {
     if (!eventId) return null;
     return doc(firestore, 'events', eventId as string);
   }, [firestore, eventId]);
 
-  const { data: event, isLoading: isLoadingEvent, error: eventError } = useDoc<EventData>(publicEventRef);
+  const { data: event, isLoading: isLoadingEvent, error: eventError } = useDoc<EventData>(eventRef);
 
   const mediaQuery = useMemoFirebase(() => {
-    // IMPORTANT: Only build the query if we have the necessary data
-    if (!event || !event.photographerId || !eventId) return null;
-    return query(collection(firestore, 'photographers', event.photographerId, 'events', eventId as string, 'media'));
+    if (!event || !eventId) return null;
+    return query(collection(firestore, 'events', eventId as string, 'media'));
   }, [firestore, event, eventId]);
 
   const { data: mediaItems, isLoading: isLoadingMedia, error: mediaError } = useCollection<Media>(mediaQuery);
@@ -352,5 +350,3 @@ export default function GalleryPage() {
     </div>
   );
 }
-
-    

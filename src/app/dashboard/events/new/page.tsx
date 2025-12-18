@@ -30,7 +30,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { useAuth, useFirestore } from "@/firebase";
-import { addDoc, collection, doc, setDoc } from "firebase/firestore";
+import { collection, doc, setDoc } from "firebase/firestore";
 import { useState } from "react";
 
 const formSchema = z.object({
@@ -72,11 +72,8 @@ export default function NewEventPage() {
     setIsSubmitting(true);
 
     try {
-      const photographerId = auth.currentUser.uid;
-      const photographerEventsRef = collection(firestore, 'photographers', photographerId, 'events');
-      
-      // We need the ID before setting the public doc, so we'll generate it first.
-      const newEventRef = doc(photographerEventsRef); // Create a reference with a new ID
+      const eventsRef = collection(firestore, 'events');
+      const newEventRef = doc(eventsRef);
       const eventId = newEventRef.id;
 
       const newEventData = {
@@ -85,23 +82,11 @@ export default function NewEventPage() {
         description: values.description || "",
         eventDate: values.eventDate,
         pricePerPhoto: values.pricePerPhoto,
-        photographerId: photographerId,
+        photographerId: auth.currentUser.uid, // Keep for potential future use
         status: 'Brouillon' // Default status
       };
 
-      // Set the main document with the new ID
       await setDoc(newEventRef, newEventData);
-
-      // Create a public lookup document with the same ID
-      const publicEventRef = doc(firestore, 'events', eventId);
-      await setDoc(publicEventRef, {
-        id: eventId,
-        photographerId: photographerId,
-        name: values.eventName,
-        eventDate: values.eventDate,
-        pricePerPhoto: values.pricePerPhoto,
-      });
-
 
       toast({
         title: "Événement créé !",
