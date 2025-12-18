@@ -17,11 +17,11 @@ import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
-import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection, useStorage } from '@/firebase';
 import { doc, collection, query, serverTimestamp } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useParams } from 'next/navigation';
-import { useStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
