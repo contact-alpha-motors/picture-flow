@@ -1,3 +1,4 @@
+'use client';
 import {
   Card,
   CardContent,
@@ -8,19 +9,39 @@ import {
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Button } from "@/components/ui/button";
-import { Download, Link as LinkIcon } from "lucide-react";
+import { Download, Link as LinkIcon, Loader } from "lucide-react";
+import { useAuth, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { useMemo } from "react";
 
 export default function EventDetailsPage({ params }: { params: { id: string } }) {
-  const eventName = "Mariage Johnson & Lee";
-  const galleryUrl = `https://flashframe.app/gallery/${params.id}`;
+  const auth = useAuth();
+  const firestore = useFirestore();
+
+  const eventRef = useMemoFirebase(() => {
+    if (!auth.currentUser || !params.id) return null;
+    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', params.id);
+  }, [firestore, auth.currentUser, params.id]);
+
+  const { data: event, isLoading } = useDoc<{ name: string }>(eventRef);
+
+  const galleryUrl = useMemo(() => `${window.location.origin}/gallery/${params.id}`, [params.id]);
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(galleryUrl)}`;
 
   const media = PlaceHolderImages.filter(p => p.id.startsWith("wedding-"));
 
+  if (isLoading) {
+    return <div className="flex justify-center items-center"><Loader className="h-8 w-8 animate-spin" /></div>;
+  }
+
+  if (!event) {
+    return <div>Événement non trouvé.</div>;
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-bold font-headline">{eventName}</h1>
+        <h1 className="text-3xl font-bold font-headline">{event.name}</h1>
         <p className="text-muted-foreground">
           ID de l'événement: {params.id}
         </p>
@@ -39,20 +60,22 @@ export default function EventDetailsPage({ params }: { params: { id: string } })
               <div className="p-4 bg-white rounded-lg">
                 <Image
                   src={qrCodeUrl}
-                  alt={`Code QR pour ${eventName}`}
+                  alt={`Code QR pour ${event.name}`}
                   width={250}
                   height={250}
                   className="rounded-md"
                 />
               </div>
               <div className="flex gap-2 w-full">
-                <Button variant="outline" className="w-full">
+                <Button variant="outline" className="w-full" onClick={() => navigator.clipboard.writeText(galleryUrl)}>
                     <LinkIcon className="mr-2 h-4 w-4" />
                     Copier le lien
                 </Button>
-                <Button className="w-full">
-                    <Download className="mr-2 h-4 w-4" />
-                    Télécharger le QR
+                <Button className="w-full" asChild>
+                    <a href={qrCodeUrl} download={`qr-code-${params.id}.png`}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Télécharger le QR
+                    </a>
                 </Button>
               </div>
             </CardContent>
@@ -77,6 +100,9 @@ export default function EventDetailsPage({ params }: { params: { id: string } })
                                 />
                             </div>
                         ))}
+                    </div>
+                     <div className="text-center py-8 text-muted-foreground">
+                        <p>Le téléchargement de médias n'est pas encore implémenté.</p>
                     </div>
                 </CardContent>
             </Card>

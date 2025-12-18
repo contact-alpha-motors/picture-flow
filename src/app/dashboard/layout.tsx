@@ -1,3 +1,5 @@
+'use client';
+
 import { DashboardSidebar } from "@/components/dashboard-sidebar";
 import { Button } from "@/components/ui/button";
 import {
@@ -5,14 +7,40 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Camera } from "lucide-react";
+import { useAuth, useFirebase, useUser } from "@/firebase";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { FirebaseClientProvider } from "@/firebase/client-provider";
+import { Skeleton } from "@/components/ui/skeleton";
+import { signOut } from "firebase/auth";
 import Link from "next/link";
+import { Loader } from "lucide-react";
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const auth = useAuth();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/login");
+    }
+  }, [isUserLoading, user, router]);
+
+  const handleLogout = () => {
+    if (auth) {
+      signOut(auth);
+    }
+  };
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <SidebarProvider>
       <DashboardSidebar />
@@ -26,11 +54,25 @@ export default function DashboardLayout({
                 <Button variant="ghost" size="sm" asChild>
                     <Link href="/">Accueil</Link>
                 </Button>
+                <Button variant="outline" size="sm" onClick={handleLogout}>Déconnexion</Button>
             </div>
           </div>
         </header>
         <main className="flex-1 p-4 md:p-8">{children}</main>
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <FirebaseClientProvider>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </FirebaseClientProvider>
   );
 }

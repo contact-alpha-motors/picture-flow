@@ -5,16 +5,10 @@ import {
   SidebarHeader,
   SidebarContent,
   SidebarFooter,
-  SidebarTrigger,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
 } from "@/components/ui/sidebar";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
 import {
   Home,
   Image as ImageIcon,
@@ -24,6 +18,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/firebase";
+import { signOut } from "firebase/auth";
 
 const links = [
   { href: "/dashboard", label: "Tableau de bord", icon: Home },
@@ -32,6 +28,13 @@ const links = [
 
 export function DashboardSidebar() {
   const pathname = usePathname();
+  const auth = useAuth();
+
+  const handleLogout = () => {
+    if (auth) {
+      signOut(auth);
+    }
+  };
   
   return (
     <Sidebar>
@@ -47,7 +50,7 @@ export function DashboardSidebar() {
             <SidebarMenuItem key={link.href}>
               <Link href={link.href} passHref>
                 <SidebarMenuButton
-                  isActive={pathname === link.href}
+                  isActive={pathname.startsWith(link.href) && (link.href !== '/dashboard' || pathname === '/dashboard')}
                   tooltip={{ children: link.label }}
                 >
                   <link.icon className="h-4 w-4" />
@@ -67,7 +70,7 @@ export function DashboardSidebar() {
                 </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-                <SidebarMenuButton tooltip={{ children: "Déconnexion" }}>
+                <SidebarMenuButton tooltip={{ children: "Déconnexion" }} onClick={handleLogout}>
                     <LogOut className="h-4 w-4" />
                     <span>Déconnexion</span>
                 </SidebarMenuButton>

@@ -23,10 +23,14 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { fr } from 'date-fns/locale';
-import { CalendarIcon, UploadCloud, DollarSign } from "lucide-react";
+import { CalendarIcon, UploadCloud } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { useAuth, useFirestore } from "@/firebase";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { collection } from "firebase/firestore";
+import { useState } from "react";
 
 const formSchema = z.object({
   eventName: z.string().min(2, {
@@ -40,6 +44,10 @@ const formSchema = z.object({
 
 export default function NewEventPage() {
   const router = useRouter();
+  const { toast } = useToast();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -49,13 +57,49 @@ export default function NewEventPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
-    toast({
-      title: "Événement créé !",
-      description: "Votre nouvel événement a été créé avec succès.",
-    });
-    router.push("/dashboard/events/sample-event");
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth.currentUser || !firestore) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Vous devez être connecté pour créer un événement.",
+      });
+      return;
+    }
+    setIsSubmitting(true);
+
+    try {
+      const photographerId = auth.currentUser.uid;
+      const eventsRef = collection(firestore, 'photographers', photographerId, 'events');
+      
+      const newEventRef = await addDocumentNonBlocking(eventsRef, {
+        name: values.eventName,
+        eventDate: values.eventDate,
+        pricePerPhoto: values.pricePerPhoto,
+        photographerId: photographerId,
+        // The QR code data will be the path to the gallery
+      });
+      
+      const eventId = newEventRef.id;
+
+      // Note: QR code generation and media upload would be handled here.
+      // For now, we'll just create the event document.
+
+      toast({
+        title: "Événement créé !",
+        description: "Votre nouvel événement a été créé avec succès.",
+      });
+      router.push(`/dashboard/events/${eventId}`);
+    } catch (error) {
+      console.error("Error creating event: ", error);
+      toast({
+        variant: "destructive",
+        title: "Oh non! Quelque chose s'est mal passé.",
+        description: "Impossible de créer l'événement. Veuillez réessayer.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -184,7 +228,9 @@ export default function NewEventPage() {
             </div>
           </div>
           
-          <Button type="submit" size="lg">Créer l'événement</Button>
+          <Button type="submit" size="lg" disabled={isSubmitting}>
+            {isSubmitting ? "Création en cours..." : "Créer l'événement"}
+          </Button>
         </form>
       </Form>
     </div>

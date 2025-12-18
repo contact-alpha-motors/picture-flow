@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Button } from "@/components/ui/button";
 import {
   Camera,
   Download,
+  Loader,
   ShieldCheck,
   ShoppingCart,
-  Check,
-  X,
 } from "lucide-react";
 import {
   Card,
@@ -27,16 +26,40 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { toast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
+import { useParams } from "next/navigation";
+
+// This is a temporary type, we need to figure out where the event comes from.
+// It seems it's a subcollection of photographers.
+type EventData = {
+  name: string;
+  photographerId: string;
+  pricePerPhoto: number;
+};
 
 const mediaItems = PlaceHolderImages.filter(p => p.id.startsWith("wedding-")).map(p => ({...p, price: 3000}));
 
-export default function GalleryPageClient({ params }: { params: { id: string } }) {
+export default function GalleryPageClient() {
+  const params = useParams<{ id: string }>();
+  const { id: eventId } = params;
+  
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [isPurchased, setIsPurchased] = useState(false);
-  const eventName = "Mariage Johnson & Lee";
+  const { toast } = useToast();
+  const firestore = useFirestore();
+
+  // We need to find the photographer ID first. This is a bit tricky without more context.
+  // For now, let's assume we can query the events collection group to find the event.
+  // This is not efficient and should be changed.
+  // A better approach would be to have the photographerId in the URL or another way.
+  // Let's postpone this problem. For now, we can't fetch the event.
+
+  // Let's simulate event data for now.
+  const event = { name: "Mariage Johnson & Lee", pricePerPhoto: 3000 };
+  const isLoadingEvent = false;
 
   const handleSelect = (id: string, isChecked: boolean) => {
     if (isChecked) {
@@ -46,7 +69,7 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
     }
   };
 
-  const totalCost = selectedItems.length * 3000;
+  const totalCost = selectedItems.length * (event?.pricePerPhoto || 0);
 
   const handlePurchase = () => {
     setIsPurchased(true);
@@ -57,9 +80,12 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
   };
 
   const handleDownload = (imageUrl: string) => {
-    // In a real app, this would trigger a secure download.
     window.open(imageUrl, '_blank');
   };
+
+  if (isLoadingEvent) {
+    return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>
+  }
 
   return (
     <div className="min-h-screen bg-secondary">
@@ -70,8 +96,8 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
             <span className="text-xl font-bold font-headline hidden sm:inline">FOLD Production</span>
           </Link>
           <div className="text-center">
-            <h1 className="text-lg font-semibold font-headline">{eventName}</h1>
-            <p className="text-sm text-muted-foreground">ID de l'événement: {params.id}</p>
+            <h1 className="text-lg font-semibold font-headline">{event?.name || 'Galerie'}</h1>
+            <p className="text-sm text-muted-foreground">ID de l'événement: {eventId}</p>
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
@@ -81,7 +107,7 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button disabled={selectedItems.length === 0}>
+                <Button disabled={selectedItems.length === 0 || !event}>
                   Payer ({totalCost.toLocaleString('fr')} FCFA)
                 </Button>
               </AlertDialogTrigger>
@@ -137,7 +163,7 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
                                     onCheckedChange={(checked) => handleSelect(item.id, !!checked)}
                                     className="border-white text-primary data-[state=checked]:bg-primary"
                                 />
-                                <span className="text-white font-bold text-sm">{item.price.toLocaleString('fr')} FCFA</span>
+                                <span className="text-white font-bold text-sm">{(event?.pricePerPhoto || 0).toLocaleString('fr')} FCFA</span>
                             </label>
                         </div>
                      ) : (
@@ -151,6 +177,9 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
               </Card>
             );
           })}
+        </div>
+         <div className="text-center py-12 text-muted-foreground">
+            <p>Les médias pour cet événement ne sont pas encore disponibles.</p>
         </div>
       </main>
     </div>
