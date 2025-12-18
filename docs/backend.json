@@ -27,6 +27,15 @@
         "photographerId": {
           "type": "string",
           "description": "Reference to Photographer. (Relationship: Photographer 1:N Event)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the event.",
+          "enum": [
+            "Brouillon",
+            "Publié",
+            "Archivé"
+          ]
         }
       },
       "required": [
@@ -34,7 +43,8 @@
         "name",
         "description",
         "eventDate",
-        "photographerId"
+        "photographerId",
+        "status"
       ]
     },
     "PublicEvent": {
@@ -61,7 +71,12 @@
           "description": "Price per photo for this event."
         }
       },
-      "required": ["photographerId", "name", "eventDate", "pricePerPhoto"]
+      "required": [
+        "photographerId",
+        "name",
+        "eventDate",
+        "pricePerPhoto"
+      ]
     },
     "Media": {
       "$schema": "http://json-schema.org/draft-07/schema#",

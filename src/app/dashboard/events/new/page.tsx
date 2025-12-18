@@ -78,6 +78,7 @@ export default function NewEventPage() {
         eventDate: values.eventDate,
         pricePerPhoto: values.pricePerPhoto,
         photographerId: photographerId,
+        status: 'Brouillon' // Default status
       });
 
       const eventId = newEventDoc.id;

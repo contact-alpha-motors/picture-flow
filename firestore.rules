@@ -28,6 +28,7 @@ service cloud.firestore {
         allow list: if isOwner(photographerId);
 
         allow create: if isOwner(photographerId) && request.resource.data.photographerId == photographerId;
+        // Allow status update, but prevent changing owner
         allow update: if isExistingOwner(photographerId) && request.resource.data.photographerId == resource.data.photographerId;
         allow delete: if isExistingOwner(photographerId);
 
