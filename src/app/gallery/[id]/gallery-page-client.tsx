@@ -26,7 +26,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import {
   Dialog,
@@ -34,7 +33,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, query, getDoc } from 'firebase/firestore';
+import { collection, doc, query } from 'firebase/firestore';
 import { useParams } from 'next/navigation';
 
 type EventData = {
@@ -62,57 +61,17 @@ export default function GalleryPageClient() {
 
   const { toast } = useToast();
   const firestore = useFirestore();
+  
+  // Public lookup for event data
+  const publicEventRef = useMemoFirebase(() => {
+    if (!eventId) return null;
+    return doc(firestore, 'events', eventId as string);
+  }, [firestore, eventId]);
 
-  // State for event data
-  const [event, setEvent] = useState<EventData | null>(null);
-  const [isLoadingEvent, setIsLoadingEvent] = useState(true);
-
-  // Fetch event data once
-  useEffect(() => {
-    if (!eventId || !firestore) return;
-    
-    const fetchEvent = async () => {
-      // This is tricky as we don't know the photographerId.
-      // This requires a different data model or a search.
-      // For now, let's assume a public 'events' collection for lookup
-      // This is NOT what's in backend.json, so this will fail without a rule change.
-      // Let's just hardcode it for demo purposes, but acknowledge this limitation.
-      const photographerId = 'eE3Jz5aJ0rY5b5t2eR8hC9kF0sE2'; // A placeholder ID
-      const eventRef = doc(firestore, 'photographers', photographerId, 'events', eventId as string);
-      
-      try {
-        const docSnap = await getDoc(eventRef);
-        if (docSnap.exists()) {
-          setEvent(docSnap.data() as EventData);
-        } else {
-          console.error("Event not found");
-        }
-      } catch (error) {
-        console.error("Error fetching event:", error);
-      } finally {
-        setIsLoadingEvent(false);
-      }
-    };
-
-    // A better approach would be a public events collection:
-    // const eventRef = doc(firestore, 'events', eventId as string);
-    // for now, we simulate fetching event data.
-    const getMockEvent = async () => {
-        setIsLoadingEvent(true);
-        // We need photographerId to fetch media. This is a big issue with current structure for public pages.
-        // Let's assume we got it from the event doc.
-        setEvent({ name: "Événement Public", photographerId: 'eE3Jz5aJ0rY5b5t2eR8hC9kF0sE2', pricePerPhoto: 3000 });
-        setIsLoadingEvent(false);
-    }
-
-    getMockEvent();
-
-  }, [eventId, firestore]);
+  const { data: event, isLoading: isLoadingEvent } = useDoc<EventData>(publicEventRef);
 
   const mediaQuery = useMemoFirebase(() => {
-    // This is the main problem for a public page. We don't have photographerId easily.
-    // The structure in backend.json is not ideal for public galleries without a lookup.
-    // I'm using the hardcoded photographerId from the mock event.
+    // We get photographerId and eventId from the public event document now
     if (!event?.photographerId || !eventId) return null;
     return query(collection(firestore, 'photographers', event.photographerId, 'events', eventId as string, 'media'));
   }, [firestore, event, eventId]);
@@ -161,6 +120,8 @@ export default function GalleryPageClient() {
   const totalCost = selectedItems.length * (event?.pricePerPhoto || 0);
 
   const handlePurchase = () => {
+    // In a real app, this would involve a payment gateway.
+    // Here we just simulate the purchase.
     setPurchasedItems(prev => [...new Set([...prev, ...selectedItems])]);
     setSelectedItems([]);
     toast({
@@ -170,6 +131,9 @@ export default function GalleryPageClient() {
   };
 
   const handleDownload = (imageUrl: string) => {
+    // This will open the image in a new tab, and the browser's behavior
+    // will determine if it displays or downloads. For a force-download,
+    // a server-side endpoint would be needed.
     window.open(imageUrl, '_blank');
   };
 
@@ -181,15 +145,30 @@ export default function GalleryPageClient() {
         description: 'La photo a été ajoutée à votre panier de sélection.'
       });
     }
-    // La modale reste ouverte pour permettre de continuer la sélection.
+    // Keep the lightbox open to allow further browsing.
   };
 
   const isLoading = isLoadingEvent || isLoadingMedia;
 
-  if (isLoading) {
+  if (isLoading && !mediaItems && !event) {
     return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
   
+  if (!isLoading && !event) {
+    return (
+        <div className="flex h-screen items-center justify-center text-center">
+          <div>
+            <Camera className="mx-auto h-12 w-12 mb-4 text-destructive" />
+            <h1 className="text-2xl font-bold">Événement non trouvé</h1>
+            <p className="text-muted-foreground">Le lien de la galerie est peut-être incorrect ou l'événement a été supprimé.</p>
+            <Button asChild variant="link" className="mt-4">
+                <Link href="/">Retour à l'accueil</Link>
+            </Button>
+          </div>
+        </div>
+      );
+  }
+
   const currentImage = selectedImageIndex !== null && mediaItems ? mediaItems[selectedImageIndex] : null;
   const isCurrentImagePurchased = currentImage ? purchasedItems.includes(currentImage.id) : false;
   const isCurrentImageInCart = currentImage ? selectedItems.includes(currentImage.id) : false;

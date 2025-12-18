@@ -1,110 +1,57 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * Core Philosophy: This ruleset enforces a strict photographer-ownership model.
-     * All primary data entities (Events, Media) are nested under the photographer
-     * who created them, making ownership explicit in the document path.
-     *
-     * Data Structure: Data is organized hierarchically:
-     *   - /photographers/{photographerId} (Profile)
-     *   - /photographers/{photographerId}/events/{eventId} (Events owned by the photographer)
-     *   - /photographers/{photographerId}/events/{eventId}/media/{mediaId} (Media for an event)
-     *
-     * Key Security Decisions:
-     * - Photographer profiles are private and can only be created or updated by their owner.
-     *   Listing or deleting photographer profiles is disallowed.
-     * - A photographer has full CRUD (Create, Read, Update, Delete) access to their own events.
-     * - Media (photos/videos) is publicly readable to allow event guests to view them without
-     *   authentication.
-     * - Only the owning photographer can upload, modify, or delete media for an event.
-     * - Listing photographers is disallowed to protect user privacy.
-     *
-     * Denormalization for Authorization: To ensure fast and secure rules, critical
-     * authorization data is denormalized. The `photographerId` is included in the path
-     * for all nested documents. Additionally, `photographerId` and `eventId` are stored
-     * within each `media` document to enforce relational integrity and allow for potential
-     * future queries without needing slow `get()` calls in rules.
-     *
-     * Structural Segregation: This model uses a hybrid approach. Private data (photographer
-     * profiles, event management) is secured by ownership rules. Publicly-accessible data
-     * (media viewing) is handled by granting universal read access on the `/media`
-     * subcollection, while still locking down all write operations to the owner.
-     */
-
-    // Helper functions to improve readability and reuse of logic.
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Checks if the requesting user is the owner of a document based on a UID.
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Checks if a document exists AND the requester is the owner. For update/delete.
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
-
-    /**
-     * @description Rules for the photographer's profile document.
-     * @path /photographers/{photographerId}
-     * @allow A photographer (auth.uid='user123') creating their own profile at /photographers/user123.
-     * @deny An authenticated user trying to view another photographer's profile.
-     * @principle Enforces self-creation and ownership of a user's root document.
-     */
+    
     match /photographers/{photographerId} {
-      // READ: A photographer can only get their own profile. Listing is disallowed.
       allow get: if isOwner(photographerId);
       allow list: if false;
 
-      // WRITE: A photographer can create their own profile, ensuring the doc ID matches their UID.
-      // They can update their own profile. Deletion is disabled for safety.
       allow create: if isOwner(photographerId) && request.resource.data.id == photographerId;
       allow update: if isExistingOwner(photographerId);
       allow delete: if false;
 
-      /**
-       * @description Rules for events, which are owned by a photographer.
-       * @path /photographers/{photographerId}/events/{eventId}
-       * @allow The photographer (auth.uid='user123') creating a new event under their own path.
-       * @deny A guest or another photographer trying to list events for 'user123'.
-       * @principle Restricts access to a user's own data tree and validates relational integrity on create/update.
-       */
       match /events/{eventId} {
-        // READ: Only the owning photographer can get or list their events.
         allow get: if isOwner(photographerId);
         allow list: if isOwner(photographerId);
 
-        // WRITE: Only the owner can manage their events.
-        // On create, the photographerId in the document must match the owner's UID.
-        // On update, the photographerId must be immutable.
         allow create: if isOwner(photographerId) && request.resource.data.photographerId == photographerId;
         allow update: if isExistingOwner(photographerId) && request.resource.data.photographerId == resource.data.photographerId;
         allow delete: if isExistingOwner(photographerId);
 
-        /**
-         * @description Rules for media files within an event.
-         * @path /photographers/{photographerId}/events/{eventId}/media/{mediaId}
-         * @allow Any user (including unauthenticated guests) reading a media document to view a photo.
-         * @deny An authenticated user trying to upload media for an event they do not own.
-         * @principle Implements a "Public Read with Owner-Only Writes" pattern.
-         */
         match /media/{mediaId} {
-          // READ: Media is public for any user or guest to view.
           allow get: if true;
           allow list: if true;
 
-          // WRITE: Only the owning photographer can create, update, or delete media.
-          // On create, relational IDs (photographerId, eventId) must match the path.
-          // On update, these relational IDs are immutable to prevent re-associating media.
           allow create: if isOwner(photographerId) && request.resource.data.photographerId == photographerId && request.resource.data.eventId == eventId;
           allow update: if isExistingOwner(photographerId) && request.resource.data.photographerId == resource.data.photographerId && request.resource.data.eventId == resource.data.eventId;
           allow delete: if isExistingOwner(photographerId);
         }
       }
+    }
+
+    // Public lookup collection for events.
+    match /events/{eventId} {
+      // Anyone can read the public event details to find the photographerId.
+      allow get: if true;
+      allow list: if false; // Disallow listing all public events.
+
+      // Only the authenticated photographer who owns the event can create/update it.
+      // This is a protected write to ensure data integrity.
+      allow create, update: if isOwner(request.resource.data.photographerId);
+      allow delete: if isOwner(resource.data.photographerId);
     }
   }
 }

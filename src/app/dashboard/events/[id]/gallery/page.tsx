@@ -11,19 +11,17 @@ import {
   X,
   Loader,
   Camera,
+  Ban,
 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
-import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection, useStorage } from '@/firebase';
-import { doc, collection, query, serverTimestamp } from 'firebase/firestore';
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, collection, query } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useParams } from 'next/navigation';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
-import { Progress } from '@/components/ui/progress';
 
 type Media = {
     id: string;
@@ -40,12 +38,9 @@ export default function EventGalleryManagementPage() {
   const { toast } = useToast();
 
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
-  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
-  const [isUploading, setIsUploading] = useState(false);
 
   const auth = useAuth();
   const firestore = useFirestore();
-  const storage = useStorage();
 
   const eventRef = useMemoFirebase(() => {
     if (!auth.currentUser || !eventId) return null;
@@ -62,66 +57,13 @@ export default function EventGalleryManagementPage() {
   const { data: mediaItems, isLoading: isLoadingMedia } = useCollection<Media>(mediaQuery);
 
 
-  const handleFileUpload = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    if (!auth.currentUser || !eventId || !event) return;
-
-    setIsUploading(true);
-    const photographerId = auth.currentUser.uid;
-    const pricePerPhoto = event.pricePerPhoto;
-    const mediaCollectionRef = collection(firestore, 'photographers', photographerId, 'events', eventId, 'media');
-
-    Array.from(files).forEach(file => {
-      const storageRef = ref(storage, `media/${photographerId}/${eventId}/${file.name}`);
-      const uploadTask = uploadBytesResumable(storageRef, file);
-
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(prev => ({ ...prev, [file.name]: progress }));
-        },
-        (error) => {
-          console.error(`Upload failed for ${file.name}:`, error);
-          toast({ variant: 'destructive', title: `Échec du téléversement de ${file.name}`, description: "Veuillez vérifier les règles CORS de votre bucket Storage."});
-          setUploadProgress(prev => {
-            const newState = { ...prev };
-            delete newState[file.name];
-            return newState;
-          });
-        },
-        async () => {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          await addDocumentNonBlocking(mediaCollectionRef, {
-            eventId: eventId,
-            photographerId: photographerId,
-            url: downloadURL,
-            type: file.type.startsWith('video') ? 'video' : 'photo',
-            uploadDate: serverTimestamp(),
-            isPurchased: false,
-            price: pricePerPhoto,
-            name: file.name,
-            description: '',
-            imageHint: 'event photo'
-          });
-
-          setUploadProgress(prev => {
-            const newState = { ...prev };
-            delete newState[file.name];
-            return newState;
-          });
-
-          toast({ title: 'Média téléversé !', description: `${file.name} a été ajouté à la galerie.` });
-        }
-      );
+  const handleUploadClick = () => {
+    toast({
+        variant: "default",
+        title: "Fonctionnalité bientôt disponible",
+        description: "L'intégration du stockage de fichiers sera bientôt finalisée."
     });
-  };
-
-  useEffect(() => {
-    const activeUploads = Object.keys(uploadProgress).length > 0;
-    if (!activeUploads) {
-      setIsUploading(false);
-    }
-  }, [uploadProgress]);
+  }
 
 
   const showNextImage = useCallback(() => {
@@ -165,33 +107,21 @@ export default function EventGalleryManagementPage() {
       <Card>
         <CardHeader>
             <CardTitle className="font-headline">Télécharger de nouveaux médias</CardTitle>
-            <CardDescription>Glissez-déposez des fichiers ici ou cliquez pour les sélectionner.</CardDescription>
+            <CardDescription>Le téléversement est temporairement désactivé.</CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="flex items-center justify-center w-full">
-            <label htmlFor="dropzone-file" className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-secondary ${isUploading ? '' : 'hover:bg-muted'}`}>
-                <div className={`flex flex-col items-center justify-center pt-5 pb-6 ${isUploading ? 'opacity-50' : ''}`}>
-                    <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
-                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Cliquez pour télécharger</span> ou glissez-déposez</p>
-                    <p className="text-xs text-muted-foreground">Photos (JPG, PNG) et Vidéos (Bientôt disponible)</p>
+            <div 
+                className="flex items-center justify-center w-full relative group"
+                onClick={handleUploadClick}
+            >
+                <div className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-not-allowed bg-secondary/50">
+                    <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center">
+                        <Ban className="w-8 h-8 mb-4 text-muted-foreground" />
+                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Téléversement désactivé</span></p>
+                        <p className="text-xs text-muted-foreground">La gestion des fichiers sera bientôt disponible.</p>
+                    </div>
                 </div>
-                <input id="dropzone-file" type="file" className="hidden" multiple disabled={isUploading} onChange={(e) => handleFileUpload(e.target.files)} accept="image/png, image/jpeg" />
-            </label>
             </div>
-            {Object.keys(uploadProgress).length > 0 && (
-                <div className="mt-4 space-y-2">
-                    <h3 className="font-semibold">Téléversements en cours...</h3>
-                    {Object.entries(uploadProgress).map(([name, progress]) => (
-                        <div key={name}>
-                            <div className="flex justify-between text-sm">
-                                <span className="truncate max-w-xs">{name}</span>
-                                <span>{Math.round(progress)}%</span>
-                            </div>
-                            <Progress value={progress} className="h-2" />
-                        </div>
-                    ))}
-                </div>
-            )}
         </CardContent>
       </Card>
 
@@ -271,7 +201,3 @@ export default function EventGalleryManagementPage() {
     </div>
   );
 }
-
-    
-
-    

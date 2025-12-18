@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,13 +24,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { fr } from 'date-fns/locale';
-import { CalendarIcon, UploadCloud } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CalendarIcon, Ban } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { useAuth, useFirestore } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection } from "firebase/firestore";
+import { collection, doc, setDoc } from "firebase/firestore";
 import { useState } from "react";
 
 const formSchema = z.object({
@@ -70,20 +71,26 @@ export default function NewEventPage() {
 
     try {
       const photographerId = auth.currentUser.uid;
-      const eventsRef = collection(firestore, 'photographers', photographerId, 'events');
+      const photographerEventsRef = collection(firestore, 'photographers', photographerId, 'events');
       
-      const newEventRef = await addDocumentNonBlocking(eventsRef, {
+      const newEventDoc = await addDocumentNonBlocking(photographerEventsRef, {
         name: values.eventName,
         eventDate: values.eventDate,
         pricePerPhoto: values.pricePerPhoto,
         photographerId: photographerId,
-        // The QR code data will be the path to the gallery
       });
-      
-      const eventId = newEventRef.id;
 
-      // Note: QR code generation and media upload would be handled here.
-      // For now, we'll just create the event document.
+      const eventId = newEventDoc.id;
+
+      // Create a public lookup document
+      const publicEventRef = doc(firestore, 'events', eventId);
+      await setDoc(publicEventRef, {
+        photographerId: photographerId,
+        name: values.eventName,
+        eventDate: values.eventDate,
+        pricePerPhoto: values.pricePerPhoto,
+      });
+
 
       toast({
         title: "Événement créé !",
@@ -100,6 +107,14 @@ export default function NewEventPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  const handleUploadClick = () => {
+    toast({
+        variant: "default",
+        title: "Étape suivante",
+        description: "Le téléversement de médias sera possible après la création de l'événement."
+    });
   }
 
   return (
@@ -164,7 +179,7 @@ export default function NewEventPage() {
                               selected={field.value}
                               onSelect={field.onChange}
                               disabled={(date) =>
-                                date > new Date() || date < new Date("1900-01-01")
+                                date < new Date("1900-01-01")
                               }
                               initialFocus
                               locale={fr}
@@ -181,17 +196,20 @@ export default function NewEventPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="font-headline">Télécharger des médias</CardTitle>
+                  <CardDescription>Vous pourrez ajouter des médias après avoir créé l'événement.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-center w-full">
-                    <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-secondary hover:bg-muted">
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                            <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
-                            <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Cliquez pour télécharger</span> ou glissez-déposez</p>
-                            <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (MAX. 800x400px)</p>
+                  <div 
+                    onClick={handleUploadClick}
+                    className="flex items-center justify-center w-full"
+                  >
+                    <div className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-not-allowed bg-secondary/50">
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center">
+                            <Ban className="w-8 h-8 mb-4 text-muted-foreground" />
+                            <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Téléversement désactivé</span></p>
+                            <p className="text-xs text-muted-foreground">Créez d'abord l'événement.</p>
                         </div>
-                        <input id="dropzone-file" type="file" className="hidden" multiple />
-                    </label>
+                    </div>
                   </div> 
                 </CardContent>
               </Card>
