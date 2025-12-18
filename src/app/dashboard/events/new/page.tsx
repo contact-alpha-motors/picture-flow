@@ -30,8 +30,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { useAuth, useFirestore } from "@/firebase";
-import { collection, doc, setDoc } from "firebase/firestore";
+import { collection, doc, setDoc, writeBatch } from "firebase/firestore";
 import { useState } from "react";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { v4 as uuidv4 } from "uuid";
+
 
 const formSchema = z.object({
   eventName: z.string().min(2, {
@@ -82,15 +85,43 @@ export default function NewEventPage() {
         description: values.description || "",
         eventDate: values.eventDate,
         pricePerPhoto: values.pricePerPhoto,
-        photographerId: auth.currentUser.uid, // Keep for potential future use
-        status: 'Brouillon' // Default status
+        photographerId: auth.currentUser.uid,
+        status: 'Brouillon'
       };
 
-      await setDoc(newEventRef, newEventData);
+      // Start a batch write
+      const batch = writeBatch(firestore);
+
+      // 1. Set the event document
+      batch.set(newEventRef, newEventData);
+
+      // 2. Add placeholder media to the subcollection
+      const mediaRef = collection(firestore, 'events', eventId, 'media');
+      const placeholderMedia = PlaceHolderImages.filter(p => p.id.startsWith('wedding-'));
+
+      placeholderMedia.forEach(p_image => {
+        const mediaId = uuidv4();
+        const mediaDocRef = doc(mediaRef, mediaId);
+        const newMediaData = {
+            id: mediaId,
+            eventId: eventId,
+            url: p_image.imageUrl,
+            description: p_image.description,
+            imageHint: p_image.imageHint,
+            type: 'photo',
+            uploadDate: new Date(),
+            isPurchased: false,
+            price: values.pricePerPhoto
+        };
+        batch.set(mediaDocRef, newMediaData);
+      });
+      
+      // Commit the batch
+      await batch.commit();
 
       toast({
         title: "Événement créé !",
-        description: "Votre nouvel événement a été créé avec succès.",
+        description: "Votre événement a été créé avec une galerie de photos de démonstration.",
       });
       router.push(`/dashboard/events/${eventId}`);
     } catch (error) {
@@ -109,7 +140,7 @@ export default function NewEventPage() {
     toast({
         variant: "default",
         title: "Étape suivante",
-        description: "Le téléversement de médias sera possible après la création de l'événement."
+        description: "Des images de démonstration seront ajoutées automatiquement. Vous pourrez téléverser vos propres médias après la création."
     });
   }
 
@@ -118,7 +149,7 @@ export default function NewEventPage() {
       <div>
         <h1 className="text-3xl font-bold font-headline">Créer un nouvel événement</h1>
         <p className="text-muted-foreground">
-          Remplissez les détails ci-dessous pour configurer votre nouvel événement.
+          Remplissez les détails ci-dessous. Une galerie avec des images de démonstration sera créée.
         </p>
       </div>
 
@@ -205,7 +236,7 @@ export default function NewEventPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="font-headline">Télécharger des médias</CardTitle>
-                  <CardDescription>Vous pourrez ajouter des médias après avoir créé l'événement.</CardDescription>
+                  <CardDescription>Vous pourrez ajouter vos propres médias après avoir créé l'événement.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div 
@@ -263,3 +294,5 @@ export default function NewEventPage() {
     </div>
   );
 }
+
+    
