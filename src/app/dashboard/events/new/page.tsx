@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Popover,
   PopoverContent,
@@ -36,6 +37,7 @@ const formSchema = z.object({
   eventName: z.string().min(2, {
     message: "Le nom de l'événement doit comporter au moins 2 caractères.",
   }),
+  description: z.string().optional(),
   eventDate: z.date({
     required_error: "Une date d'événement est requise.",
   }),
@@ -53,6 +55,7 @@ export default function NewEventPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       eventName: "",
+      description: "",
       pricePerPhoto: 3000,
     },
   });
@@ -74,6 +77,7 @@ export default function NewEventPage() {
       
       const newEventData = {
         name: values.eventName,
+        description: values.description || "",
         eventDate: values.eventDate,
         pricePerPhoto: values.pricePerPhoto,
         photographerId: photographerId,
@@ -145,6 +149,19 @@ export default function NewEventPage() {
                         <FormLabel>Nom de l'événement</FormLabel>
                         <FormControl>
                           <Input placeholder="ex: Mariage Johnson & Lee" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Une brève description de l'événement..." {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

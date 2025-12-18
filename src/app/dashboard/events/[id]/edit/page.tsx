@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Popover,
   PopoverContent,
@@ -36,6 +37,7 @@ const formSchema = z.object({
   eventName: z.string().min(2, {
     message: "Le nom de l'événement doit comporter au moins 2 caractères.",
   }),
+  description: z.string().optional(),
   eventDate: z.date({
     required_error: "Une date d'événement est requise.",
   }),
@@ -44,6 +46,7 @@ const formSchema = z.object({
 
 type EventData = {
     name: string;
+    description?: string;
     eventDate: { toDate: () => Date };
     pricePerPhoto: number;
 }
@@ -68,6 +71,7 @@ export default function EditEventPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       eventName: '',
+      description: '',
       pricePerPhoto: 0,
     }
   });
@@ -76,6 +80,7 @@ export default function EditEventPage() {
     if (event) {
       form.reset({
         eventName: event.name,
+        description: event.description || '',
         eventDate: event.eventDate.toDate(),
         pricePerPhoto: event.pricePerPhoto,
       });
@@ -100,14 +105,19 @@ export default function EditEventPage() {
 
       const updatedData = {
         name: values.eventName,
+        description: values.description || '',
         eventDate: values.eventDate,
         pricePerPhoto: values.pricePerPhoto,
       };
 
-      // Update both documents
+      // Update photographer's private event doc
       await updateDoc(photographerEventRef, updatedData);
+      
+      // Update public lookup doc (omitting description)
       await updateDoc(publicEventRef, {
-        ...updatedData,
+        name: values.eventName,
+        eventDate: values.eventDate,
+        pricePerPhoto: values.pricePerPhoto,
         photographerId: photographerId // Ensure photographerId is present
       });
 
@@ -166,6 +176,19 @@ export default function EditEventPage() {
                         <FormLabel>Nom de l'événement</FormLabel>
                         <FormControl>
                           <Input placeholder="ex: Mariage Johnson & Lee" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Une brève description de l'événement..." {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
