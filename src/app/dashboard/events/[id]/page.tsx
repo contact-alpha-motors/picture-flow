@@ -12,16 +12,27 @@ import { Button } from "@/components/ui/button";
 import { Download, Link as LinkIcon, Loader, Images } from "lucide-react";
 import { useAuth, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
 
 function EventDetailsClientPage() {
   const params = useParams<{ id: string }>();
   const eventId = params.id;
+  const { toast } = useToast();
   
   const auth = useAuth();
   const firestore = useFirestore();
+
+  const [galleryUrl, setGalleryUrl] = useState('');
+
+  useEffect(() => {
+    // We need to construct the full URL on the client side
+    // to ensure we have access to window.location.origin
+    setGalleryUrl(`${window.location.origin}/gallery/${eventId}`);
+  }, [eventId]);
+
 
   const eventRef = useMemoFirebase(() => {
     if (!auth.currentUser || !eventId) return null;
@@ -30,10 +41,18 @@ function EventDetailsClientPage() {
 
   const { data: event, isLoading } = useDoc<{ name: string }>(eventRef);
 
-  const galleryUrl = useMemo(() => `${window.location.origin}/gallery/${eventId}`, [eventId]);
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(galleryUrl)}`;
 
   const media = PlaceHolderImages.filter(p => p.id.startsWith("wedding-"));
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(galleryUrl).then(() => {
+        toast({
+            title: 'Lien copié !',
+            description: 'Le lien de la galerie a été copié dans votre presse-papiers.',
+        });
+    });
+  };
 
   if (isLoading) {
     return <div className="flex justify-center items-center"><Loader className="h-8 w-8 animate-spin" /></div>;
@@ -56,27 +75,29 @@ function EventDetailsClientPage() {
         <div className="md:col-span-1">
           <Card>
             <CardHeader>
-              <CardTitle className="font-headline">Partager cet événement</CardTitle>
+              <CardTitle className="font-headline">Partager la galerie</CardTitle>
               <CardDescription>
-                Les clients peuvent scanner ce code QR pour voir la galerie.
+                Vos clients peuvent scanner ce code ou utiliser le lien pour voir la galerie.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center gap-4">
               <div className="p-4 bg-white rounded-lg">
-                <Image
-                  src={qrCodeUrl}
-                  alt={`Code QR pour ${event.name}`}
-                  width={250}
-                  height={250}
-                  className="rounded-md"
-                />
+                {galleryUrl && (
+                  <Image
+                    src={qrCodeUrl}
+                    alt={`Code QR pour ${event.name}`}
+                    width={250}
+                    height={250}
+                    className="rounded-md"
+                  />
+                )}
               </div>
               <div className="flex gap-2 w-full">
-                <Button variant="outline" className="w-full" onClick={() => navigator.clipboard.writeText(galleryUrl)}>
+                <Button variant="outline" className="w-full" onClick={handleCopyLink} disabled={!galleryUrl}>
                     <LinkIcon className="mr-2 h-4 w-4" />
                     Copier le lien
                 </Button>
-                <Button className="w-full" asChild>
+                <Button className="w-full" asChild disabled={!galleryUrl}>
                     <a href={qrCodeUrl} download={`qr-code-${eventId}.png`}>
                       <Download className="mr-2 h-4 w-4" />
                       Télécharger le QR

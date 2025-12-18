@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -19,16 +19,20 @@ import {
 import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { useParams } from 'next/navigation';
 
-export default function EventGalleryManagementPage({ params }: { params: { id: string } }) {
+export default function EventGalleryManagementPage() {
+  const params = useParams<{ id: string }>();
+  const eventId = params.id;
+
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const auth = useAuth();
   const firestore = useFirestore();
 
   const eventRef = useMemoFirebase(() => {
-    if (!auth.currentUser || !params.id) return null;
-    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', params.id);
-  }, [firestore, auth.currentUser, params.id]);
+    if (!auth.currentUser || !eventId) return null;
+    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', eventId);
+  }, [firestore, auth.currentUser, eventId]);
 
   const { data: event, isLoading } = useDoc<{ name: string }>(eventRef);
 
