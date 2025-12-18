@@ -27,8 +27,6 @@ function EventDetailsClientPage() {
   const [galleryUrl, setGalleryUrl] = useState('');
 
   useEffect(() => {
-    // We need to construct the full URL on the client side
-    // to ensure we have access to window.location.origin
     if (typeof window !== 'undefined') {
       setGalleryUrl(`${window.location.origin}/gallery/${eventId}`);
     }
@@ -44,7 +42,7 @@ function EventDetailsClientPage() {
 
   const qrCodeUrl = galleryUrl ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(galleryUrl)}` : '';
 
-  const media: any[] = []; // Placeholder for now
+  const media: any[] = [];
 
   const handleCopyLink = () => {
     if (!galleryUrl) return;

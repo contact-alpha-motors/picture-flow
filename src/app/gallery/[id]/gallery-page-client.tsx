@@ -38,8 +38,6 @@ import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase
 import { collection, doc } from 'firebase/firestore';
 import { useParams } from 'next/navigation';
 
-// This is a temporary type, we need to figure out where the event comes from.
-// It seems it's a subcollection of photographers.
 type EventData = {
   name: string;
   photographerId: string;
@@ -59,13 +57,6 @@ export default function GalleryPageClient() {
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  // We need to find the photographer ID first. This is a bit tricky without more context.
-  // For now, let's assume we can query the events collection group to find the event.
-  // This is not efficient and should be changed.
-  // A better approach would be to have the photographerId in the URL or another way.
-  // Let's postpone this problem. For now, we can't fetch the event.
-
-  // Let's simulate event data for now.
   const event = { name: 'Mariage Johnson & Lee', pricePerPhoto: 3000 };
   const isLoadingEvent = false;
   
@@ -121,8 +112,6 @@ export default function GalleryPageClient() {
 
   const handleDownload = (e: React.MouseEvent, imageUrl: string) => {
     e.stopPropagation();
-    // In a real app, this would be a secure download link.
-    // For now, we'll just open the image in a new tab.
     window.open(imageUrl, '_blank');
   };
 
@@ -182,17 +171,21 @@ export default function GalleryPageClient() {
             return (
               <Card key={item.id} className="overflow-hidden group relative">
                 <CardContent className="p-0">
-                  <div className="relative aspect-[3/2] w-full overflow-hidden cursor-pointer" onClick={() => setSelectedImageIndex(index)}>
+                  <div className="relative aspect-[3/2] w-full overflow-hidden">
                     <Image
                       src={item.imageUrl}
                       alt={item.description}
                       fill
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      className={`object-cover transition-transform duration-300 ${!isPurchased ? 'group-hover:scale-105' : ''}`}
                       data-ai-hint={item.imageHint}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      onClick={() => setSelectedImageIndex(index)}
                     />
                      {!isPurchased && (
-                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none transition-opacity duration-300 group-hover:bg-black/20">
+                        <div 
+                          className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none transition-opacity duration-300 group-hover:bg-black/20"
+                          onClick={() => setSelectedImageIndex(index)}
+                        >
                           <ShieldCheck className="w-16 h-16 text-white/50" />
                           <p className="absolute bottom-2 left-2 text-xs text-white/70 font-bold">FOLD Production</p>
                         </div>
