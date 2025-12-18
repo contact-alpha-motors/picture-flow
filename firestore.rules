@@ -33,12 +33,12 @@ service cloud.firestore {
         allow delete: if isExistingOwner(photographerId);
 
         match /media/{mediaId} {
+          // Allow public access to list media for an event
           allow get: if true;
-          allow list: if true; // Allow public access to list media for an event
+          allow list: if true; 
 
-          allow create: if isOwner(photographerId);
-          allow update: if isOwner(photographerId);
-          allow delete: if isOwner(photographerId);
+          // Only the owner can manage media
+          allow create, update, delete: if isOwner(photographerId);
         }
       }
     }

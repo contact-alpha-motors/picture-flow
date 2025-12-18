@@ -36,6 +36,10 @@
             "Publié",
             "Archivé"
           ]
+        },
+        "pricePerPhoto": {
+            "type": "number",
+            "description": "Price per photo for this event."
         }
       },
       "required": [
@@ -44,7 +48,8 @@
         "description",
         "eventDate",
         "photographerId",
-        "status"
+        "status",
+        "pricePerPhoto"
       ]
     },
     "PublicEvent": {
@@ -63,8 +68,7 @@
         },
         "eventDate": {
           "type": "string",
-          "description": "Date and time of the event.",
-          "format": "date-time"
+          "description": "Date and time of the event."
         },
         "pricePerPhoto": {
           "type": "number",
