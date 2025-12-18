@@ -8,13 +8,20 @@ import {
 } from "@/components/ui/card";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Download, Link as LinkIcon, Loader, Images, ExternalLink } from "lucide-react";
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { Download, Link as LinkIcon, Loader, Images, ExternalLink, Camera } from "lucide-react";
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
+import { collection, doc, query } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+
+type Media = {
+    id: string;
+    url: string;
+    description: string;
+    imageHint: string;
+}
 
 function EventDetailsClientPage() {
   const params = useParams<{ id: string }>();
@@ -38,11 +45,17 @@ function EventDetailsClientPage() {
     return doc(firestore, 'photographers', auth.currentUser.uid, 'events', eventId);
   }, [firestore, auth.currentUser, eventId]);
 
-  const { data: event, isLoading } = useDoc<{ name: string }>(eventRef);
+  const { data: event, isLoading: isLoadingEvent } = useDoc<{ name: string }>(eventRef);
+
+  const mediaQuery = useMemoFirebase(() => {
+    if (!auth.currentUser || !eventId) return null;
+    return query(collection(firestore, 'photographers', auth.currentUser.uid, 'events', eventId, 'media'));
+  }, [firestore, auth.currentUser, eventId]);
+
+  const { data: media, isLoading: isLoadingMedia } = useCollection<Media>(mediaQuery);
+
 
   const qrCodeUrl = galleryUrl ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(galleryUrl)}` : '';
-
-  const media: any[] = [];
 
   const handleCopyLink = () => {
     if (!galleryUrl) return;
@@ -54,8 +67,10 @@ function EventDetailsClientPage() {
     });
   };
 
+  const isLoading = isLoadingEvent || isLoadingMedia;
+
   if (isLoading) {
-    return <div className="flex justify-center items-center"><Loader className="h-8 w-8 animate-spin" /></div>;
+    return <div className="flex justify-center items-center h-full w-full"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
 
   if (!event) {
@@ -98,7 +113,7 @@ function EventDetailsClientPage() {
               </div>
               <div className="flex flex-col gap-2 w-full">
                  <Button variant="outline" className="w-full" asChild>
-                    <a href={galleryUrl}>
+                    <a href={galleryUrl} target="_blank" rel="noopener noreferrer">
                         <ExternalLink className="mr-2 h-4 w-4" />
                         Voir la galerie publique
                     </a>
@@ -136,23 +151,28 @@ function EventDetailsClientPage() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    {media.length > 0 ? (
+                    {media && media.length > 0 ? (
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                            {media.slice(0, 8).map((image, index) => (
-                                <div key={index} className="aspect-square relative">
+                            {media.slice(0, 8).map((image) => (
+                                <div key={image.id} className="aspect-square relative">
                                     <Image
-                                        src={image.imageUrl}
-                                        alt={image.description}
+                                        src={image.url}
+                                        alt={image.description || 'Media item'}
                                         fill
                                         className="rounded-md object-cover"
-                                        data-ai-hint={image.imageHint}
+                                        data-ai-hint={image.imageHint || 'event photo'}
+                                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                                     />
                                 </div>
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center py-8 text-muted-foreground">
-                            <p>Le téléchargement de médias n'est pas encore implémenté.</p>
+                        <div className="text-center py-8 text-muted-foreground flex flex-col items-center justify-center">
+                            <Camera className="h-10 w-10 mb-4" />
+                            <p>Aucun média pour cet événement.</p>
+                            <Button variant="link" asChild className="mt-2">
+                                <Link href={`/dashboard/events/${eventId}/gallery`}>Téléchargez les premières photos</Link>
+                            </Button>
                         </div>
                     )}
                 </CardContent>

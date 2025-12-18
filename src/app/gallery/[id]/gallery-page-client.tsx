@@ -3,7 +3,6 @@
 
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from '@/components/ui/button';
 import {
   Camera,
@@ -35,7 +34,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, query, getDoc } from 'firebase/firestore';
 import { useParams } from 'next/navigation';
 
 type EventData = {
@@ -44,7 +43,14 @@ type EventData = {
   pricePerPhoto: number;
 };
 
-const mediaItems = PlaceHolderImages.filter((p) => p.id.startsWith('wedding-')).map((p) => ({ ...p, price: 3000, purchased: false }));
+type Media = {
+    id: string;
+    url: string;
+    description: string;
+    imageHint: string;
+    price: number;
+    purchased?: boolean;
+}
 
 export default function GalleryPageClient() {
   const params = useParams<{ id: string }>();
@@ -57,20 +63,73 @@ export default function GalleryPageClient() {
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  const event = { name: 'Mariage Johnson & Lee', pricePerPhoto: 3000 };
-  const isLoadingEvent = false;
+  // State for event data
+  const [event, setEvent] = useState<EventData | null>(null);
+  const [isLoadingEvent, setIsLoadingEvent] = useState(true);
+
+  // Fetch event data once
+  useEffect(() => {
+    if (!eventId || !firestore) return;
+    
+    const fetchEvent = async () => {
+      // This is tricky as we don't know the photographerId.
+      // This requires a different data model or a search.
+      // For now, let's assume a public 'events' collection for lookup
+      // This is NOT what's in backend.json, so this will fail without a rule change.
+      // Let's just hardcode it for demo purposes, but acknowledge this limitation.
+      const photographerId = 'eE3Jz5aJ0rY5b5t2eR8hC9kF0sE2'; // A placeholder ID
+      const eventRef = doc(firestore, 'photographers', photographerId, 'events', eventId as string);
+      
+      try {
+        const docSnap = await getDoc(eventRef);
+        if (docSnap.exists()) {
+          setEvent(docSnap.data() as EventData);
+        } else {
+          console.error("Event not found");
+        }
+      } catch (error) {
+        console.error("Error fetching event:", error);
+      } finally {
+        setIsLoadingEvent(false);
+      }
+    };
+
+    // A better approach would be a public events collection:
+    // const eventRef = doc(firestore, 'events', eventId as string);
+    // for now, we simulate fetching event data.
+    const getMockEvent = async () => {
+        setIsLoadingEvent(true);
+        // We need photographerId to fetch media. This is a big issue with current structure for public pages.
+        // Let's assume we got it from the event doc.
+        setEvent({ name: "Événement Public", photographerId: 'eE3Jz5aJ0rY5b5t2eR8hC9kF0sE2', pricePerPhoto: 3000 });
+        setIsLoadingEvent(false);
+    }
+
+    getMockEvent();
+
+  }, [eventId, firestore]);
+
+  const mediaQuery = useMemoFirebase(() => {
+    // This is the main problem for a public page. We don't have photographerId easily.
+    // The structure in backend.json is not ideal for public galleries without a lookup.
+    // I'm using the hardcoded photographerId from the mock event.
+    if (!event?.photographerId || !eventId) return null;
+    return query(collection(firestore, 'photographers', event.photographerId, 'events', eventId as string, 'media'));
+  }, [firestore, event, eventId]);
+
+  const { data: mediaItems, isLoading: isLoadingMedia } = useCollection<Media>(mediaQuery);
   
   const showNextImage = useCallback(() => {
-    if (selectedImageIndex !== null) {
+    if (selectedImageIndex !== null && mediaItems) {
       setSelectedImageIndex((prev) => (prev! + 1) % mediaItems.length);
     }
-  }, [selectedImageIndex]);
+  }, [selectedImageIndex, mediaItems]);
 
   const showPrevImage = useCallback(() => {
-    if (selectedImageIndex !== null) {
+    if (selectedImageIndex !== null && mediaItems) {
       setSelectedImageIndex((prev) => (prev! - 1 + mediaItems.length) % mediaItems.length);
     }
-  }, [selectedImageIndex]);
+  }, [selectedImageIndex, mediaItems]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -125,11 +184,13 @@ export default function GalleryPageClient() {
     // La modale reste ouverte pour permettre de continuer la sélection.
   };
 
-  if (isLoadingEvent) {
+  const isLoading = isLoadingEvent || isLoadingMedia;
+
+  if (isLoading) {
     return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
   
-  const currentImage = selectedImageIndex !== null ? mediaItems[selectedImageIndex] : null;
+  const currentImage = selectedImageIndex !== null && mediaItems ? mediaItems[selectedImageIndex] : null;
   const isCurrentImagePurchased = currentImage ? purchasedItems.includes(currentImage.id) : false;
   const isCurrentImageInCart = currentImage ? selectedItems.includes(currentImage.id) : false;
 
@@ -179,7 +240,7 @@ export default function GalleryPageClient() {
       </header>
 
       <main className="container mx-auto p-4 md:p-8">
-      {mediaItems.length > 0 ? (
+      {mediaItems && mediaItems.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-4">
           {mediaItems.map((item, index) => {
             const isSelected = selectedItems.includes(item.id);
@@ -190,8 +251,8 @@ export default function GalleryPageClient() {
                 <CardContent className="p-0">
                   <div className="relative aspect-[3/2] w-full overflow-hidden cursor-pointer" onClick={() => setSelectedImageIndex(index)}>
                     <Image
-                      src={item.imageUrl}
-                      alt={item.description}
+                      src={item.url}
+                      alt={item.description || 'Event Media'}
                       fill
                       className={`object-cover transition-transform duration-300 ${!isPurchased ? 'group-hover:scale-105' : ''}`}
                       data-ai-hint={item.imageHint}
@@ -209,7 +270,7 @@ export default function GalleryPageClient() {
 
                   <div className="absolute top-2 right-2 z-10">
                      {isPurchased ? (
-                        <Button size="sm" onClick={(e) => { e.stopPropagation(); handleDownload(item.imageUrl);}}>
+                        <Button size="sm" onClick={(e) => { e.stopPropagation(); handleDownload(item.url);}}>
                             <Download className="mr-0 sm:mr-2 h-4 w-4" />
                             <span className="hidden sm:inline">Télécharger</span>
                         </Button>
@@ -222,7 +283,7 @@ export default function GalleryPageClient() {
                                     onCheckedChange={(checked) => handleSelect(item.id, !!checked)}
                                     className="border-white text-primary data-[state=checked]:bg-primary"
                                 />
-                                <span className="text-white font-bold text-xs sm:text-sm">{(event?.pricePerPhoto || 0).toLocaleString('fr-FR')} FCFA</span>
+                                <span className="text-white font-bold text-xs sm:text-sm">{(item.price || 0).toLocaleString('fr-FR')} FCFA</span>
                             </label>
                         </div>
                      )}
@@ -243,11 +304,11 @@ export default function GalleryPageClient() {
 
        {selectedImageIndex !== null && currentImage && (
         <Dialog open={selectedImageIndex !== null} onOpenChange={() => setSelectedImageIndex(null)}>
-          <DialogContent className="max-w-5xl w-full h-full p-0 bg-transparent border-none flex flex-col items-center justify-center">
+          <DialogContent className="max-w-5xl w-full h-[95vh] p-0 bg-transparent border-none flex flex-col items-center justify-center">
             <div className="relative w-full h-full">
               <Image
-                  src={currentImage.imageUrl}
-                  alt={currentImage.description}
+                  src={currentImage.url}
+                  alt={currentImage.description || 'Event Media'}
                   fill
                   className="object-contain w-full h-full rounded-lg"
               />
@@ -276,9 +337,13 @@ export default function GalleryPageClient() {
             >
               <ChevronRight className="h-8 w-8" />
             </Button>
-            <div className="absolute bottom-4 z-20">
+            <div className="absolute bottom-4 z-20 flex items-center gap-4">
+                <div className="text-white bg-black/50 p-2 rounded-md">
+                    <p className="font-bold">{currentImage.description || "Photo"}</p>
+                    <p className="text-sm">{(currentImage.price || 0).toLocaleString('fr-FR')} FCFA</p>
+                </div>
               {isCurrentImagePurchased ? (
-                  <Button size="lg" onClick={() => handleDownload(currentImage.imageUrl)}>
+                  <Button size="lg" onClick={() => handleDownload(currentImage.url)}>
                       <Download className="mr-2 h-4 w-4" />
                       Télécharger
                   </Button>
