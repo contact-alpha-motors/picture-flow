@@ -110,7 +110,7 @@ export default function GalleryPageClient({ params }: { params: { id: string } }
             return (
               <Card key={item.id} className="overflow-hidden group relative">
                 <CardContent className="p-0">
-                  <div className="aspect-w-3 aspect-h-2">
+                  <div className="relative aspect-[3/2] w-full overflow-hidden">
                     <Image
                       src={item.imageUrl}
                       alt={item.description}

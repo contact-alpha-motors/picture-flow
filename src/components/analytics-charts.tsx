@@ -62,7 +62,7 @@ export function SalesChart() {
         />
         <YAxis />
         <Tooltip content={<ChartTooltipContent />} />
-        <Legend content={<ChartLegend content={<ChartLegendContent />} />} />
+        <Legend content={<ChartLegendContent />} />
         <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
         <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
       </BarChart>
@@ -79,7 +79,7 @@ export function ViewsChart() {
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip content={<ChartTooltipContent />} />
-                <Legend content={<ChartLegend content={<ChartLegendContent />} />} />
+                <Legend content={<ChartLegendContent />} />
                 <Line type="monotone" dataKey="Gala 2024" stroke="var(--color-Gala 2024)" />
                 <Line type="monotone" dataKey="Festival Mariage" stroke="var(--color-Festival Mariage)" />
             </LineChart>
