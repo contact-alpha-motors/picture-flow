@@ -30,35 +30,67 @@ import {
     DropdownMenuSubContent,
     DropdownMenuSeparator
   } from "@/components/ui/dropdown-menu"
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, doc, updateDoc } from "firebase/firestore";
+import { useAuth, useFirestore } from "@/firebase";
+import { collection, query, doc, updateDoc, getDocs } from "firebase/firestore";
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { useToast } from "@/hooks/use-toast";
+import { useState, useEffect } from "react";
 
 type EventStatus = 'Brouillon' | 'Publié' | 'Archivé';
+
+type Event = {
+    id: string;
+    name: string;
+    eventDate: { toDate: () => Date };
+    status?: EventStatus;
+}
 
 export default function EventsPage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
+  
+  const [events, setEvents] = useState<Event[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const eventsQuery = useMemoFirebase(() => {
-    if (!auth.currentUser) return null;
-    return query(
-      collection(firestore, 'photographers', auth.currentUser.uid, 'events')
-    );
-  }, [firestore, auth.currentUser]);
+  useEffect(() => {
+    async function fetchEvents() {
+      if (!auth.currentUser || !firestore) {
+        // Wait until auth and firestore are initialized
+        return;
+      }
 
-  const { data: events, isLoading } = useCollection<{
-    id: string;
-    name: string;
-    eventDate: { toDate: () => Date };
-    status?: EventStatus;
-  }>(eventsQuery);
+      setIsLoading(true);
+      try {
+        const eventsQuery = query(
+          collection(firestore, 'photographers', auth.currentUser.uid, 'events')
+        );
+        
+        const querySnapshot = await getDocs(eventsQuery);
+        const eventsData: Event[] = [];
+        querySnapshot.forEach((doc) => {
+            eventsData.push({ id: doc.id, ...doc.data() } as Event);
+        });
 
-  // --- AJOUT DU CONSOLE.LOG ---
-  console.log('[EventsPage] Data from useCollection:', events);
+        console.log('[EventsPage] Barebone fetch result:', eventsData);
+        setEvents(eventsData);
+
+      } catch (error) {
+        console.error("Error fetching events directly:", error);
+        toast({
+          variant: "destructive",
+          title: "Erreur de chargement",
+          description: "Impossible de récupérer les événements.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchEvents();
+  }, [auth.currentUser, firestore, toast]);
+
 
   const handleChangeStatus = async (eventId: string, newStatus: EventStatus) => {
     if (!auth.currentUser) return;
@@ -69,6 +101,8 @@ export default function EventsPage() {
         title: "Statut mis à jour",
         description: `L'événement est maintenant "${newStatus}".`,
       });
+      // Manually update the state to reflect the change immediately
+      setEvents(prevEvents => prevEvents.map(e => e.id === eventId ? { ...e, status: newStatus } : e));
     } catch (error) {
       console.error("Error updating status: ", error);
       toast({
@@ -119,7 +153,7 @@ export default function EventsPage() {
               <Loader className="h-8 w-8 animate-spin" />
             </div>
           )}
-          {!isLoading && events && (
+          {!isLoading && events.length > 0 && (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
