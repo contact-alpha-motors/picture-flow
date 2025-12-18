@@ -64,13 +64,30 @@ export default function GalleryPageClient() {
   const { toast } = useToast();
   const firestore = useFirestore();
   
+  // --- DEBUGGING LOGS ---
+  console.log('[GalleryPage] Rendering. Event ID from URL:', eventId);
+  
   // Public lookup for event data
   const publicEventRef = useMemoFirebase(() => {
-    if (!eventId) return null;
+    if (!eventId) {
+        console.log('[GalleryPage] Event ID is missing, cannot create Firestore reference.');
+        return null;
+    };
+    console.log(`[GalleryPage] Creating Firestore reference for path: events/${eventId}`);
     return doc(firestore, 'events', eventId as string);
   }, [firestore, eventId]);
 
   const { data: event, isLoading: isLoadingEvent, error: eventError } = useDoc<EventData>(publicEventRef);
+
+  // --- DEBUGGING LOGS ---
+  useEffect(() => {
+    console.log('[GalleryPage] Data from useDoc:', {
+      event,
+      isLoadingEvent,
+      eventError,
+    });
+  }, [event, isLoadingEvent, eventError]);
+
 
   const mediaQuery = useMemoFirebase(() => {
     // We get photographerId and eventId from the public event document now
