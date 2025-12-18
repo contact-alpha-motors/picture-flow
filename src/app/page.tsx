@@ -17,7 +17,7 @@ export default function Home() {
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6">
           <Button asChild>
-            <Link href="/dashboard">Connexion</Link>
+            <Link href="/login">Connexion</Link>
           </Button>
         </nav>
       </header>
@@ -42,7 +42,7 @@ export default function Home() {
                     </Link>
                   </Button>
                   <Button asChild variant="secondary" size="lg">
-                    <Link href="/dashboard">
+                    <Link href="/dashboard/events">
                       Gérer mes événements
                     </Link>
                   </Button>
