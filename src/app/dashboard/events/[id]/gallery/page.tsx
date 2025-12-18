@@ -82,7 +82,7 @@ export default function EventGalleryManagementPage() {
         },
         (error) => {
           console.error(`Upload failed for ${file.name}:`, error);
-          toast({ variant: 'destructive', title: `Échec du téléversement de ${file.name}`});
+          toast({ variant: 'destructive', title: `Échec du téléversement de ${file.name}`, description: "Veuillez vérifier les règles CORS de votre bucket Storage."});
           setUploadProgress(prev => {
             const newState = { ...prev };
             delete newState[file.name];
@@ -169,8 +169,8 @@ export default function EventGalleryManagementPage() {
         </CardHeader>
         <CardContent>
             <div className="flex items-center justify-center w-full">
-            <label htmlFor="dropzone-file" className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-secondary ${isUploading ? 'cursor-not-allowed opacity-50' : 'hover:bg-muted'}`}>
-                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+            <label htmlFor="dropzone-file" className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-secondary ${isUploading ? '' : 'hover:bg-muted'}`}>
+                <div className={`flex flex-col items-center justify-center pt-5 pb-6 ${isUploading ? 'opacity-50' : ''}`}>
                     <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
                     <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Cliquez pour télécharger</span> ou glissez-déposez</p>
                     <p className="text-xs text-muted-foreground">Photos (JPG, PNG) et Vidéos (Bientôt disponible)</p>
@@ -271,5 +271,7 @@ export default function EventGalleryManagementPage() {
     </div>
   );
 }
+
+    
 
     
