@@ -48,10 +48,10 @@ export default function EventsPage() {
   }>(eventsQuery);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-4 md:gap-8">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Événements</h1>
+          <h1 className="text-2xl md:text-3xl font-bold font-headline">Événements</h1>
           <p className="text-muted-foreground">
             Gérez vos événements de photographie.
           </p>
@@ -76,51 +76,53 @@ export default function EventsPage() {
             </div>
           )}
           {!isLoading && events && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Événement</TableHead>
-                  <TableHead>Statut</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Vues</TableHead>
-                  <TableHead className="text-right">Ventes</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {events.map((event) => (
-                  <TableRow key={event.id}>
-                    <TableCell className="font-medium">{event.name}</TableCell>
-                    <TableCell>
-                      <Badge variant={event.status === 'Publié' ? 'default' : event.status === 'Brouillon' ? 'secondary' : 'outline'}>
-                        {event.status || 'Brouillon'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{format(event.eventDate.toDate(), 'P', { locale: fr })}</TableCell>
-                    <TableCell>0</TableCell>
-                    <TableCell className="text-right">0 FCFA</TableCell>
-                    <TableCell>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Ouvrir le menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem asChild><Link href={`/dashboard/events/${event.id}`}>Voir les détails</Link></DropdownMenuItem>
-                          <DropdownMenuItem>Modifier</DropdownMenuItem>
-                          <DropdownMenuItem>Supprimer</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Événement</TableHead>
+                    <TableHead className="hidden sm:table-cell">Statut</TableHead>
+                    <TableHead className="hidden md:table-cell">Date</TableHead>
+                    <TableHead className="hidden lg:table-cell">Vues</TableHead>
+                    <TableHead className="text-right">Ventes</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {events.map((event) => (
+                    <TableRow key={event.id}>
+                      <TableCell className="font-medium">{event.name}</TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <Badge variant={event.status === 'Publié' ? 'default' : event.status === 'Brouillon' ? 'secondary' : 'outline'}>
+                          {event.status || 'Brouillon'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{format(event.eventDate.toDate(), 'P', { locale: fr })}</TableCell>
+                      <TableCell className="hidden lg:table-cell">0</TableCell>
+                      <TableCell className="text-right">0 FCFA</TableCell>
+                      <TableCell>
+                      <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Ouvrir le menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem asChild><Link href={`/dashboard/events/${event.id}`}>Voir les détails</Link></DropdownMenuItem>
+                            <DropdownMenuItem>Modifier</DropdownMenuItem>
+                            <DropdownMenuItem>Supprimer</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
            {!isLoading && events?.length === 0 && (
               <div className="text-center py-12 text-muted-foreground">

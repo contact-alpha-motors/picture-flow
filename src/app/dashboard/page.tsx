@@ -26,14 +26,14 @@ const topMedia = [
 
 export default function DashboardPage() {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4 md:gap-8">
       <div>
-        <h1 className="text-3xl font-bold font-headline">Tableau de bord</h1>
+        <h1 className="text-2xl md:text-3xl font-bold font-headline">Tableau de bord</h1>
         <p className="text-muted-foreground">
           Content de vous revoir ! Voici un résumé de votre activité.
         </p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Revenu Total</CardTitle>
@@ -84,7 +84,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+      <div className="grid gap-4 lg:grid-cols-7">
         <Card className="lg:col-span-4">
           <CardHeader>
             <CardTitle className="font-headline">Aperçu des Ventes</CardTitle>

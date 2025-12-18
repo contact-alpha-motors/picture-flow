@@ -137,48 +137,50 @@ export default function GalleryPageClient() {
   return (
     <div className="min-h-screen bg-secondary">
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Camera className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold font-headline hidden sm:inline">FOLD Production</span>
-          </Link>
-          <div className="text-center">
-            <h1 className="text-lg font-semibold font-headline">{event?.name || 'Galerie'}</h1>
-            <p className="text-sm text-muted-foreground">ID de l'événement: {eventId}</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <ShoppingCart className="h-5 w-5" />
-              <span className="font-bold">{selectedItems.length}</span>
-            </div>
+        <div className="container mx-auto px-4 py-3">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+                <Link href="/" className="flex items-center gap-2">
+                    <Camera className="h-6 w-6 text-primary" />
+                    <span className="text-xl font-bold font-headline hidden sm:inline">FOLD Production</span>
+                </Link>
+                <div className="text-center">
+                    <h1 className="text-lg font-semibold font-headline">{event?.name || 'Galerie'}</h1>
+                    <p className="text-sm text-muted-foreground">ID de l'événement: {eventId}</p>
+                </div>
+                <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                    <ShoppingCart className="h-5 w-5" />
+                    <span className="font-bold">{selectedItems.length}</span>
+                    </div>
 
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button disabled={selectedItems.length === 0 || !event}>
-                  Payer ({totalCost.toLocaleString('fr-FR')} FCFA)
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle className="font-headline">Confirmez votre achat</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Vous êtes sur le point d'acheter {selectedItems.length} article(s) pour un total de {totalCost.toLocaleString('fr-FR')} FCFA.
-                    Après l'achat, les filigranes seront supprimés et vous pourrez télécharger les fichiers en haute résolution.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Annuler</AlertDialogCancel>
-                  <AlertDialogAction onClick={handlePurchase}>Confirmer l'achat</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+                    <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button disabled={selectedItems.length === 0 || !event} size="sm">
+                        Payer ({totalCost.toLocaleString('fr-FR')} FCFA)
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                        <AlertDialogTitle className="font-headline">Confirmez votre achat</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Vous êtes sur le point d'acheter {selectedItems.length} article(s) pour un total de {totalCost.toLocaleString('fr-FR')} FCFA.
+                            Après l'achat, les filigranes seront supprimés et vous pourrez télécharger les fichiers en haute résolution.
+                        </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                        <AlertDialogAction onClick={handlePurchase}>Confirmer l'achat</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                    </AlertDialog>
+                </div>
+            </div>
         </div>
       </header>
 
       <main className="container mx-auto p-4 md:p-8">
       {mediaItems.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-4">
           {mediaItems.map((item, index) => {
             const isSelected = selectedItems.includes(item.id);
             const isPurchased = purchasedItems.includes(item.id);
@@ -193,13 +195,13 @@ export default function GalleryPageClient() {
                       fill
                       className={`object-cover transition-transform duration-300 ${!isPurchased ? 'group-hover:scale-105' : ''}`}
                       data-ai-hint={item.imageHint}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                     />
                      {!isPurchased && (
                         <div 
                           className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none transition-opacity duration-300 group-hover:bg-black/20"
                         >
-                          <ShieldCheck className="w-16 h-16 text-white/50" />
+                          <ShieldCheck className="w-12 h-12 md:w-16 md:h-16 text-white/50" />
                           <p className="absolute bottom-2 left-2 text-xs text-white/70 font-bold">FOLD Production</p>
                         </div>
                       )}
@@ -208,11 +210,11 @@ export default function GalleryPageClient() {
                   <div className="absolute top-2 right-2 z-10">
                      {isPurchased ? (
                         <Button size="sm" onClick={(e) => { e.stopPropagation(); handleDownload(item.imageUrl);}}>
-                            <Download className="mr-2 h-4 w-4" />
-                            Télécharger
+                            <Download className="mr-0 sm:mr-2 h-4 w-4" />
+                            <span className="hidden sm:inline">Télécharger</span>
                         </Button>
                      ) : (
-                        <div className="flex items-center bg-black/50 p-2 rounded-lg backdrop-blur-sm">
+                        <div className="flex items-center bg-black/50 p-1 sm:p-2 rounded-lg backdrop-blur-sm">
                             <label htmlFor={`select-${item.id}`} className="flex items-center gap-2 cursor-pointer">
                                 <Checkbox
                                     id={`select-${item.id}`}
@@ -220,7 +222,7 @@ export default function GalleryPageClient() {
                                     onCheckedChange={(checked) => handleSelect(item.id, !!checked)}
                                     className="border-white text-primary data-[state=checked]:bg-primary"
                                 />
-                                <span className="text-white font-bold text-sm">{(event?.pricePerPhoto || 0).toLocaleString('fr-FR')} FCFA</span>
+                                <span className="text-white font-bold text-xs sm:text-sm">{(event?.pricePerPhoto || 0).toLocaleString('fr-FR')} FCFA</span>
                             </label>
                         </div>
                      )}
@@ -241,14 +243,13 @@ export default function GalleryPageClient() {
 
        {selectedImageIndex !== null && currentImage && (
         <Dialog open={selectedImageIndex !== null} onOpenChange={() => setSelectedImageIndex(null)}>
-          <DialogContent className="max-w-5xl h-auto max-h-[95vh] p-0 bg-transparent border-none flex flex-col items-center justify-center">
-            <div className="relative w-full h-auto">
+          <DialogContent className="max-w-5xl w-full h-full p-0 bg-transparent border-none flex flex-col items-center justify-center">
+            <div className="relative w-full h-full">
               <Image
                   src={currentImage.imageUrl}
                   alt={currentImage.description}
-                  width={1600}
-                  height={1200}
-                  className="object-contain w-full h-auto max-h-[80vh] rounded-lg"
+                  fill
+                  className="object-contain w-full h-full rounded-lg"
               />
             </div>
              <Button

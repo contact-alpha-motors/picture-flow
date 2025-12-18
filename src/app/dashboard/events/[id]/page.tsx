@@ -63,16 +63,16 @@ function EventDetailsClientPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4 md:gap-8">
       <div>
-        <h1 className="text-3xl font-bold font-headline">{event.name}</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl md:text-3xl font-bold font-headline">{event.name}</h1>
+        <p className="text-muted-foreground text-sm md:text-base">
           ID de l'événement: {eventId}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-1">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-8">
+        <div className="lg:col-span-1">
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Partager la galerie</CardTitle>
@@ -103,7 +103,7 @@ function EventDetailsClientPage() {
                         Voir la galerie publique
                     </a>
                 </Button>
-                <div className="flex gap-2 w-full">
+                <div className="flex flex-col sm:flex-row gap-2 w-full">
                     <Button variant="secondary" className="w-full" onClick={handleCopyLink} disabled={!galleryUrl}>
                         <LinkIcon className="mr-2 h-4 w-4" />
                         Copier
@@ -119,10 +119,10 @@ function EventDetailsClientPage() {
             </CardContent>
           </Card>
         </div>
-        <div className="md:col-span-2">
+        <div className="lg:col-span-2">
             <Card>
                 <CardHeader>
-                    <div className="flex justify-between items-start">
+                    <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                         <div>
                             <CardTitle className="font-headline">Galerie des médias</CardTitle>
                             <CardDescription>Un aperçu des médias téléchargés pour cet événement.</CardDescription>
