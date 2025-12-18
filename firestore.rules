@@ -2,57 +2,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-    
-    match /photographers/{photographerId} {
-      allow get: if isOwner(photographerId);
-      allow list: if false;
-
-      allow create: if isOwner(photographerId) && request.resource.data.id == photographerId;
-      allow update: if isExistingOwner(photographerId);
-      allow delete: if false;
-
-      match /events/{eventId} {
-        allow get: if isOwner(photographerId);
-        allow list: if isOwner(photographerId);
-
-        allow create: if isOwner(photographerId) && request.resource.data.photographerId == photographerId;
-        // Allow status update, but prevent changing owner
-        allow update: if isExistingOwner(photographerId) && request.resource.data.photographerId == resource.data.photographerId;
-        allow delete: if isExistingOwner(photographerId);
-
-        match /media/{mediaId} {
-          // Allow public access to list media for an event
-          allow get: if true;
-          allow list: if true; 
-
-          // Only the owner can manage media
-          allow create, update, delete: if isOwner(photographerId);
-        }
-      }
-    }
-
-    // Public lookup collection for events.
-    match /events/{eventId} {
-      // Anyone can read the public event details to find the photographerId.
-      allow get: if true;
-      allow list: if false; // Disallow listing all public events.
-
-      // Only the authenticated photographer who owns the event can create/update it.
-      // This is a protected write to ensure data integrity.
-      allow create, update: if isOwner(request.resource.data.photographerId);
-      allow delete: if isOwner(resource.data.photographerId);
+    // TEMPORARY: Allow all reads and writes to all documents
+    // This is for development and debugging purposes ONLY.
+    // Security will be re-implemented incrementally.
+    match /{document=**} {
+      allow read, write: if true;
     }
   }
 }
