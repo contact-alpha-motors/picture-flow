@@ -113,7 +113,7 @@ export default function EditEventPage() {
       // Update photographer's private event doc
       await updateDoc(photographerEventRef, updatedData);
       
-      // Update public lookup doc (omitting description)
+      // Update public lookup doc
       await updateDoc(publicEventRef, {
         name: values.eventName,
         eventDate: values.eventDate,
@@ -278,3 +278,5 @@ export default function EditEventPage() {
     </div>
   );
 }
+
+    
