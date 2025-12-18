@@ -12,6 +12,7 @@ import {
   Camera,
   X,
   Trash2,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   Dialog,
@@ -20,7 +21,7 @@ import {
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection, query, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -52,6 +53,7 @@ const saveLocalMedia = (eventId: string, media: Media[]) => {
 
 export default function EventGalleryManagementPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const eventId = params.id;
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -163,7 +165,11 @@ export default function EventGalleryManagementPage() {
   
   return (
     <div className="flex flex-col gap-8">
-      <div>
+       <div>
+        <Button variant="ghost" onClick={() => router.back()} className="mb-2 -ml-4">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Retour aux détails
+        </Button>
         <h1 className="text-3xl font-bold font-headline">Gestion de la galerie : {event?.name}</h1>
         <p className="text-muted-foreground">
           Gérez, téléchargez et prévisualisez les médias pour cet événement.
@@ -280,5 +286,3 @@ export default function EventGalleryManagementPage() {
     </div>
   );
 }
-
-    
