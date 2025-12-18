@@ -1,22 +1,22 @@
-"use client";
+'use client';
 
-import { useMemo, useState } from "react";
-import Image from "next/image";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { Button } from "@/components/ui/button";
+import { useMemo, useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Button } from '@/components/ui/button';
 import {
   Camera,
   Download,
   Loader,
   ShieldCheck,
   ShoppingCart,
-} from "lucide-react";
-import {
-  Card,
-  CardContent
-} from "@/components/ui/card";
-import Link from "next/link";
-import { Checkbox } from "@/components/ui/checkbox";
+  X,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import Link from 'next/link';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,11 +26,15 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
-import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
-import { useParams } from "next/navigation";
+} from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+} from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { useParams } from 'next/navigation';
 
 // This is a temporary type, we need to figure out where the event comes from.
 // It seems it's a subcollection of photographers.
@@ -40,14 +44,16 @@ type EventData = {
   pricePerPhoto: number;
 };
 
-const mediaItems = PlaceHolderImages.filter(p => p.id.startsWith("wedding-")).map(p => ({...p, price: 3000}));
+const mediaItems = PlaceHolderImages.filter((p) => p.id.startsWith('wedding-')).map((p) => ({ ...p, price: 3000 }));
 
 export default function GalleryPageClient() {
   const params = useParams<{ id: string }>();
   const { id: eventId } = params;
-  
+
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [isPurchased, setIsPurchased] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
+
   const { toast } = useToast();
   const firestore = useFirestore();
 
@@ -58,8 +64,39 @@ export default function GalleryPageClient() {
   // Let's postpone this problem. For now, we can't fetch the event.
 
   // Let's simulate event data for now.
-  const event = { name: "Mariage Johnson & Lee", pricePerPhoto: 3000 };
+  const event = { name: 'Mariage Johnson & Lee', pricePerPhoto: 3000 };
   const isLoadingEvent = false;
+  
+  const showNextImage = useCallback(() => {
+    if (selectedImageIndex !== null) {
+      setSelectedImageIndex((prev) => (prev! + 1) % mediaItems.length);
+    }
+  }, [selectedImageIndex]);
+
+  const showPrevImage = useCallback(() => {
+    if (selectedImageIndex !== null) {
+      setSelectedImageIndex((prev) => (prev! - 1 + mediaItems.length) % mediaItems.length);
+    }
+  }, [selectedImageIndex]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (selectedImageIndex === null) return;
+      if (e.key === 'ArrowRight') {
+        showNextImage();
+      } else if (e.key === 'ArrowLeft') {
+        showPrevImage();
+      } else if (e.key === 'Escape') {
+        setSelectedImageIndex(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedImageIndex, showNextImage, showPrevImage]);
+
 
   const handleSelect = (id: string, isChecked: boolean) => {
     if (isChecked) {
@@ -74,8 +111,8 @@ export default function GalleryPageClient() {
   const handlePurchase = () => {
     setIsPurchased(true);
     toast({
-      title: "Achat réussi !",
-      description: "Vous pouvez maintenant télécharger vos photos.",
+      title: 'Achat réussi !',
+      description: 'Vous pouvez maintenant télécharger vos photos.',
     });
   };
 
@@ -84,7 +121,7 @@ export default function GalleryPageClient() {
   };
 
   if (isLoadingEvent) {
-    return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>
+    return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
 
   return (
@@ -131,12 +168,12 @@ export default function GalleryPageClient() {
 
       <main className="container mx-auto p-4 md:p-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-          {mediaItems.map((item) => {
+          {mediaItems.map((item, index) => {
             const isSelected = selectedItems.includes(item.id);
             return (
               <Card key={item.id} className="overflow-hidden group relative">
                 <CardContent className="p-0">
-                  <div className="relative aspect-[3/2] w-full overflow-hidden">
+                  <div className="relative aspect-[3/2] w-full overflow-hidden cursor-pointer" onClick={() => setSelectedImageIndex(index)}>
                     <Image
                       src={item.imageUrl}
                       alt={item.description}
@@ -182,6 +219,44 @@ export default function GalleryPageClient() {
             <p>Les médias pour cet événement ne sont pas encore disponibles.</p>
         </div>
       </main>
+
+       {selectedImageIndex !== null && (
+        <Dialog open={selectedImageIndex !== null} onOpenChange={() => setSelectedImageIndex(null)}>
+          <DialogContent className="max-w-4xl max-h-[90vh] p-0 bg-transparent border-none flex flex-col items-center justify-center">
+            <Image
+                src={mediaItems[selectedImageIndex].imageUrl}
+                alt={mediaItems[selectedImageIndex].description}
+                width={1200}
+                height={800}
+                className="object-contain max-w-full max-h-[80vh] rounded-lg"
+            />
+             <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-2 right-2 text-white bg-black/50 hover:bg-black/75 hover:text-white"
+              onClick={() => setSelectedImageIndex(null)}
+            >
+              <X className="h-6 w-6" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute left-2 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75 hover:text-white"
+              onClick={(e) => { e.stopPropagation(); showPrevImage(); }}
+            >
+              <ChevronLeft className="h-8 w-8" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75 hover:text-white"
+              onClick={(e) => { e.stopPropagation(); showNextImage(); }}
+            >
+              <ChevronRight className="h-8 w-8" />
+            </Button>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
