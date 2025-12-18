@@ -58,6 +58,10 @@
       "type": "object",
       "description": "A public-facing document for looking up basic event details without authentication.",
       "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Event entity."
+        },
         "photographerId": {
           "type": "string",
           "description": "The UID of the photographer who owns the event."
@@ -76,6 +80,7 @@
         }
       },
       "required": [
+        "id",
         "photographerId",
         "name",
         "eventDate",

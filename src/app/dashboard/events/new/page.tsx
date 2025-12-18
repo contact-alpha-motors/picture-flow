@@ -75,7 +75,12 @@ export default function NewEventPage() {
       const photographerId = auth.currentUser.uid;
       const photographerEventsRef = collection(firestore, 'photographers', photographerId, 'events');
       
+      // We need the ID before setting the public doc, so we'll generate it first.
+      const newEventRef = doc(photographerEventsRef); // Create a reference with a new ID
+      const eventId = newEventRef.id;
+
       const newEventData = {
+        id: eventId,
         name: values.eventName,
         description: values.description || "",
         eventDate: values.eventDate,
@@ -84,13 +89,13 @@ export default function NewEventPage() {
         status: 'Brouillon' // Default status
       };
 
-      const newEventDoc = await addDoc(photographerEventsRef, newEventData);
+      // Set the main document with the new ID
+      await setDoc(newEventRef, newEventData);
 
-      const eventId = newEventDoc.id;
-
-      // Create a public lookup document
+      // Create a public lookup document with the same ID
       const publicEventRef = doc(firestore, 'events', eventId);
       await setDoc(publicEventRef, {
+        id: eventId,
         photographerId: photographerId,
         name: values.eventName,
         eventDate: values.eventDate,

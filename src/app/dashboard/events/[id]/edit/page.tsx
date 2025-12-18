@@ -30,7 +30,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams } from "next/navigation";
 import { useAuth, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc, setDoc } from "firebase/firestore";
 import { useState, useEffect } from "react";
 
 const formSchema = z.object({
@@ -45,6 +45,7 @@ const formSchema = z.object({
 });
 
 type EventData = {
+    id: string;
     name: string;
     description?: string;
     eventDate: { toDate: () => Date };
@@ -113,13 +114,14 @@ export default function EditEventPage() {
       // Update photographer's private event doc
       await updateDoc(photographerEventRef, updatedData);
       
-      // Update public lookup doc
-      await updateDoc(publicEventRef, {
+      // Update or create public lookup doc. Use setDoc with merge to be safe.
+      await setDoc(publicEventRef, {
+        id: eventId,
         name: values.eventName,
         eventDate: values.eventDate,
         pricePerPhoto: values.pricePerPhoto,
-        photographerId: photographerId // Ensure photographerId is present
-      });
+        photographerId: photographerId
+      }, { merge: true });
 
       toast({
         title: "Événement mis à jour !",
