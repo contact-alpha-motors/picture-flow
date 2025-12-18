@@ -9,10 +9,11 @@ import {
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Button } from "@/components/ui/button";
-import { Download, Link as LinkIcon, Loader } from "lucide-react";
+import { Download, Link as LinkIcon, Loader, Images } from "lucide-react";
 import { useAuth, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useMemo } from "react";
+import Link from "next/link";
 
 export default function EventDetailsPage({ params }: { params: { id: string } }) {
   const auth = useAuth();
@@ -84,8 +85,18 @@ export default function EventDetailsPage({ params }: { params: { id: string } })
         <div className="md:col-span-2">
             <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline">Galerie des médias</CardTitle>
-                    <CardDescription>Un aperçu des médias téléchargés pour cet événement.</CardDescription>
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <CardTitle className="font-headline">Galerie des médias</CardTitle>
+                            <CardDescription>Un aperçu des médias téléchargés pour cet événement.</CardDescription>
+                        </div>
+                        <Button asChild>
+                            <Link href={`/dashboard/events/${params.id}/gallery`}>
+                                <Images className="mr-2 h-4 w-4" />
+                                Gérer la galerie
+                            </Link>
+                        </Button>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">

@@ -1,0 +1,165 @@
+
+'use client';
+
+import { useState, useCallback, useEffect, useMemo } from 'react';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import {
+  ChevronLeft,
+  ChevronRight,
+  UploadCloud,
+  X,
+  Loader,
+} from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+} from '@/components/ui/dialog';
+import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+
+export default function EventGalleryManagementPage({ params }: { params: { id: string } }) {
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
+  const auth = useAuth();
+  const firestore = useFirestore();
+
+  const eventRef = useMemoFirebase(() => {
+    if (!auth.currentUser || !params.id) return null;
+    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', params.id);
+  }, [firestore, auth.currentUser, params.id]);
+
+  const { data: event, isLoading } = useDoc<{ name: string }>(eventRef);
+
+  const mediaItems = PlaceHolderImages.filter(p => p.id.startsWith('wedding-'));
+
+  const showNextImage = useCallback(() => {
+    if (selectedImageIndex !== null) {
+      setSelectedImageIndex((prev) => (prev! + 1) % mediaItems.length);
+    }
+  }, [selectedImageIndex, mediaItems.length]);
+
+  const showPrevImage = useCallback(() => {
+    if (selectedImageIndex !== null) {
+      setSelectedImageIndex((prev) => (prev! - 1 + mediaItems.length) % mediaItems.length);
+    }
+  }, [selectedImageIndex, mediaItems.length]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (selectedImageIndex === null) return;
+      if (e.key === 'ArrowRight') showNextImage();
+      if (e.key === 'ArrowLeft') showPrevImage();
+      if (e.key === 'Escape') setSelectedImageIndex(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedImageIndex, showNextImage, showPrevImage]);
+
+  if (isLoading) {
+    return <div className="flex justify-center items-center"><Loader className="h-8 w-8 animate-spin" /></div>;
+  }
+  
+  return (
+    <div className="flex flex-col gap-8">
+      <div>
+        <h1 className="text-3xl font-bold font-headline">Gestion de la galerie : {event?.name}</h1>
+        <p className="text-muted-foreground">
+          Gérez, téléchargez et prévisualisez les médias pour cet événement.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+            <CardTitle className="font-headline">Télécharger de nouveaux médias</CardTitle>
+            <CardDescription>Glissez-déposez des fichiers ici ou cliquez pour les sélectionner.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <div className="flex items-center justify-center w-full">
+            <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-secondary hover:bg-muted">
+                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                    <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
+                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Cliquez pour télécharger</span> ou glissez-déposez</p>
+                    <p className="text-xs text-muted-foreground">Photos et vidéos</p>
+                </div>
+                <input id="dropzone-file" type="file" className="hidden" multiple disabled />
+            </label>
+            </div> 
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+            <CardTitle className="font-headline">Médias de l'événement</CardTitle>
+            <CardDescription>{mediaItems.length} médias trouvés.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {mediaItems.map((item, index) => (
+                <div 
+                    key={item.id} 
+                    className="aspect-square relative group overflow-hidden rounded-md cursor-pointer"
+                    onClick={() => setSelectedImageIndex(index)}
+                >
+                <Image
+                    src={item.imageUrl}
+                    alt={item.description}
+                    fill
+                    className="object-cover transition-transform duration-300 group-hover:scale-110"
+                    data-ai-hint={item.imageHint}
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                />
+                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+            ))}
+            </div>
+            {mediaItems.length === 0 && (
+                 <div className="text-center py-12 text-muted-foreground">
+                    <p>Aucun média n'a encore été téléchargé pour cet événement.</p>
+                </div>
+            )}
+        </CardContent>
+      </Card>
+      
+
+      {selectedImageIndex !== null && (
+        <Dialog open={selectedImageIndex !== null} onOpenChange={() => setSelectedImageIndex(null)}>
+          <DialogContent className="max-w-5xl h-full max-h-[95vh] p-0 bg-transparent border-none flex items-center justify-center">
+            <Image
+              src={mediaItems[selectedImageIndex].imageUrl}
+              alt={mediaItems[selectedImageIndex].description}
+              width={1600}
+              height={1200}
+              className="object-contain max-w-full max-h-[90vh] rounded-lg"
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-2 right-2 text-white bg-black/50 hover:bg-black/75 hover:text-white z-10"
+              onClick={() => setSelectedImageIndex(null)}
+            >
+              <X className="h-6 w-6" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75 hover:text-white"
+              onClick={(e) => { e.stopPropagation(); showPrevImage(); }}
+            >
+              <ChevronLeft className="h-8 w-8" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75 hover:text-white"
+              onClick={(e) => { e.stopPropagation(); showNextImage(); }}
+            >
+              <ChevronRight className="h-8 w-8" />
+            </Button>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
