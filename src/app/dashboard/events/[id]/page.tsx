@@ -14,19 +14,23 @@ import { useAuth, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useMemo } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 
-export default function EventDetailsPage({ params }: { params: { id: string } }) {
+function EventDetailsClientPage() {
+  const params = useParams<{ id: string }>();
+  const eventId = params.id;
+  
   const auth = useAuth();
   const firestore = useFirestore();
 
   const eventRef = useMemoFirebase(() => {
-    if (!auth.currentUser || !params.id) return null;
-    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', params.id);
-  }, [firestore, auth.currentUser, params.id]);
+    if (!auth.currentUser || !eventId) return null;
+    return doc(firestore, 'photographers', auth.currentUser.uid, 'events', eventId);
+  }, [firestore, auth.currentUser, eventId]);
 
   const { data: event, isLoading } = useDoc<{ name: string }>(eventRef);
 
-  const galleryUrl = useMemo(() => `${window.location.origin}/gallery/${params.id}`, [params.id]);
+  const galleryUrl = useMemo(() => `${window.location.origin}/gallery/${eventId}`, [eventId]);
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(galleryUrl)}`;
 
   const media = PlaceHolderImages.filter(p => p.id.startsWith("wedding-"));
@@ -44,7 +48,7 @@ export default function EventDetailsPage({ params }: { params: { id: string } })
       <div>
         <h1 className="text-3xl font-bold font-headline">{event.name}</h1>
         <p className="text-muted-foreground">
-          ID de l'événement: {params.id}
+          ID de l'événement: {eventId}
         </p>
       </div>
 
@@ -73,7 +77,7 @@ export default function EventDetailsPage({ params }: { params: { id: string } })
                     Copier le lien
                 </Button>
                 <Button className="w-full" asChild>
-                    <a href={qrCodeUrl} download={`qr-code-${params.id}.png`}>
+                    <a href={qrCodeUrl} download={`qr-code-${eventId}.png`}>
                       <Download className="mr-2 h-4 w-4" />
                       Télécharger le QR
                     </a>
@@ -91,7 +95,7 @@ export default function EventDetailsPage({ params }: { params: { id: string } })
                             <CardDescription>Un aperçu des médias téléchargés pour cet événement.</CardDescription>
                         </div>
                         <Button asChild>
-                            <Link href={`/dashboard/events/${params.id}/gallery`}>
+                            <Link href={`/dashboard/events/${eventId}/gallery`}>
                                 <Images className="mr-2 h-4 w-4" />
                                 Gérer la galerie
                             </Link>
@@ -121,4 +125,9 @@ export default function EventDetailsPage({ params }: { params: { id: string } })
       </div>
     </div>
   );
+}
+
+
+export default function EventDetailsPage() {
+    return <EventDetailsClientPage />;
 }
