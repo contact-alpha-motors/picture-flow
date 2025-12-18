@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo, useState, useEffect, useCallback, Suspense } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
@@ -53,7 +53,7 @@ type Media = {
     purchased?: boolean;
 }
 
-export default function GalleryPageClient() {
+function GalleryContent() {
   const params = useParams<{ id: string }>();
   const eventId = params?.id;
 
@@ -63,34 +63,15 @@ export default function GalleryPageClient() {
 
   const { toast } = useToast();
   const firestore = useFirestore();
-  
-  // --- DEBUGGING LOGS ---
-  console.log('[GalleryPage] Rendering. Event ID from URL:', eventId);
-  
-  // Public lookup for event data
+
   const publicEventRef = useMemoFirebase(() => {
-    if (!eventId) {
-        console.log('[GalleryPage] Event ID is missing, cannot create Firestore reference.');
-        return null;
-    };
-    console.log(`[GalleryPage] Creating Firestore reference for path: events/${eventId}`);
+    if (!eventId) return null;
     return doc(firestore, 'events', eventId as string);
   }, [firestore, eventId]);
 
   const { data: event, isLoading: isLoadingEvent, error: eventError } = useDoc<EventData>(publicEventRef);
 
-  // --- DEBUGGING LOGS ---
-  useEffect(() => {
-    console.log('[GalleryPage] Data from useDoc:', {
-      event,
-      isLoadingEvent,
-      eventError,
-    });
-  }, [event, isLoadingEvent, eventError]);
-
-
   const mediaQuery = useMemoFirebase(() => {
-    // We get photographerId and eventId from the public event document now
     if (!event?.photographerId || !eventId) return null;
     return query(collection(firestore, 'photographers', event.photographerId, 'events', eventId as string, 'media'));
   }, [firestore, event, eventId]);
@@ -150,9 +131,6 @@ export default function GalleryPageClient() {
   };
 
   const handleDownload = (imageUrl: string) => {
-    // This will open the image in a new tab, and the browser's behavior
-    // will determine if it displays or downloads. For a force-download,
-    // a server-side endpoint would be needed.
     window.open(imageUrl, '_blank');
   };
 
@@ -164,12 +142,9 @@ export default function GalleryPageClient() {
         description: 'La photo a été ajoutée à votre panier de sélection.'
       });
     }
-    // Keep the lightbox open to allow further browsing.
   };
 
-  const isLoading = isLoadingEvent || !eventId;
-
-  if (isLoading) {
+  if (isLoadingEvent) {
     return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
   
@@ -202,16 +177,10 @@ export default function GalleryPageClient() {
         </div>
       );
   }
-  
-  if (isLoadingMedia) {
-    return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
-  }
-
 
   const currentImage = selectedImageIndex !== null && mediaItems ? mediaItems[selectedImageIndex] : null;
   const isCurrentImagePurchased = currentImage ? purchasedItems.includes(currentImage.id) : false;
   const isCurrentImageInCart = currentImage ? selectedItems.includes(currentImage.id) : false;
-
 
   return (
     <div className="min-h-screen bg-secondary">
@@ -258,7 +227,9 @@ export default function GalleryPageClient() {
       </header>
 
       <main className="container mx-auto p-4 md:p-8">
-      {mediaItems && mediaItems.length > 0 ? (
+      {isLoadingMedia ? (
+          <div className="flex h-64 items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>
+      ) : mediaItems && mediaItems.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-4">
           {mediaItems.map((item, index) => {
             const isSelected = selectedItems.includes(item.id);
@@ -377,3 +348,10 @@ export default function GalleryPageClient() {
       )}
     </div>
   );
+}
+
+export default function GalleryPageClient() {
+  return (
+      <GalleryContent />
+  );
+}
