@@ -46,14 +46,14 @@ type EventData = {
   pricePerPhoto: number;
 };
 
-const mediaItems = PlaceHolderImages.filter((p) => p.id.startsWith('wedding-')).map((p) => ({ ...p, price: 3000 }));
+const mediaItems = PlaceHolderImages.filter((p) => p.id.startsWith('wedding-')).map((p) => ({ ...p, price: 3000, purchased: false }));
 
 export default function GalleryPageClient() {
   const params = useParams<{ id: string }>();
   const { id: eventId } = params;
 
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
-  const [isPurchased, setIsPurchased] = useState(false);
+  const [purchasedItems, setPurchasedItems] = useState<string[]>([]);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
 
   const { toast } = useToast();
@@ -111,14 +111,18 @@ export default function GalleryPageClient() {
   const totalCost = selectedItems.length * (event?.pricePerPhoto || 0);
 
   const handlePurchase = () => {
-    setIsPurchased(true);
+    setPurchasedItems(prev => [...new Set([...prev, ...selectedItems])]);
+    setSelectedItems([]);
     toast({
       title: 'Achat réussi !',
       description: 'Vous pouvez maintenant télécharger vos photos.',
     });
   };
 
-  const handleDownload = (imageUrl: string) => {
+  const handleDownload = (e: React.MouseEvent, imageUrl: string) => {
+    e.stopPropagation();
+    // In a real app, this would be a secure download link.
+    // For now, we'll just open the image in a new tab.
     window.open(imageUrl, '_blank');
   };
 
@@ -147,14 +151,14 @@ export default function GalleryPageClient() {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button disabled={selectedItems.length === 0 || !event}>
-                  Payer ({totalCost.toLocaleString('fr')} FCFA)
+                  Payer ({totalCost.toLocaleString('fr-FR')} FCFA)
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle className="font-headline">Confirmez votre achat</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Vous êtes sur le point d'acheter {selectedItems.length} article(s) pour un total de {totalCost.toLocaleString('fr')} FCFA.
+                    Vous êtes sur le point d'acheter {selectedItems.length} article(s) pour un total de {totalCost.toLocaleString('fr-FR')} FCFA.
                     Après l'achat, les filigranes seront supprimés et vous pourrez télécharger les fichiers en haute résolution.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -169,9 +173,12 @@ export default function GalleryPageClient() {
       </header>
 
       <main className="container mx-auto p-4 md:p-8">
+      {mediaItems.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
           {mediaItems.map((item, index) => {
             const isSelected = selectedItems.includes(item.id);
+            const isPurchased = purchasedItems.includes(item.id);
+            
             return (
               <Card key={item.id} className="overflow-hidden group relative">
                 <CardContent className="p-0">
@@ -184,17 +191,22 @@ export default function GalleryPageClient() {
                       data-ai-hint={item.imageHint}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     />
+                     {!isPurchased && (
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none transition-opacity duration-300 group-hover:bg-black/20">
+                          <ShieldCheck className="w-16 h-16 text-white/50" />
+                          <p className="absolute bottom-2 left-2 text-xs text-white/70 font-bold">FOLD Production</p>
+                        </div>
+                      )}
                   </div>
-                  {!isPurchased && (
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none">
-                      <ShieldCheck className="w-16 h-16 text-white/50" />
-                      <p className="absolute bottom-2 left-2 text-xs text-white/70 font-bold">FOLD Production</p>
-                    </div>
-                  )}
 
-                  <div className="absolute top-2 right-2">
-                     {!isPurchased ? (
-                        <div className="flex items-center bg-black/50 p-2 rounded-lg">
+                  <div className="absolute top-2 right-2 z-10">
+                     {isPurchased ? (
+                        <Button size="sm" onClick={(e) => handleDownload(e, item.imageUrl)}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Télécharger
+                        </Button>
+                     ) : (
+                        <div className="flex items-center bg-black/50 p-2 rounded-lg backdrop-blur-sm">
                             <label htmlFor={`select-${item.id}`} className="flex items-center gap-2 cursor-pointer">
                                 <Checkbox
                                     id={`select-${item.id}`}
@@ -202,14 +214,9 @@ export default function GalleryPageClient() {
                                     onCheckedChange={(checked) => handleSelect(item.id, !!checked)}
                                     className="border-white text-primary data-[state=checked]:bg-primary"
                                 />
-                                <span className="text-white font-bold text-sm">{(event?.pricePerPhoto || 0).toLocaleString('fr')} FCFA</span>
+                                <span className="text-white font-bold text-sm">{(event?.pricePerPhoto || 0).toLocaleString('fr-FR')} FCFA</span>
                             </label>
                         </div>
-                     ) : (
-                        <Button size="sm" onClick={() => handleDownload(item.imageUrl)}>
-                            <Download className="mr-2 h-4 w-4" />
-                            Télécharger
-                        </Button>
                      )}
                   </div>
                 </CardContent>
@@ -217,9 +224,13 @@ export default function GalleryPageClient() {
             );
           })}
         </div>
-         <div className="text-center py-12 text-muted-foreground">
-            <p>Les médias pour cet événement ne sont pas encore disponibles.</p>
+        ) : (
+         <div className="text-center py-24 text-muted-foreground">
+            <Camera className="mx-auto h-12 w-12 mb-4" />
+            <p className="text-lg">Les médias pour cet événement ne sont pas encore disponibles.</p>
+            <p>Revenez bientôt !</p>
         </div>
+        )}
       </main>
 
        {selectedImageIndex !== null && (
