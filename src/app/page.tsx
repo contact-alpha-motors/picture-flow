@@ -42,8 +42,8 @@ export default function Home() {
                     </Link>
                   </Button>
                   <Button asChild variant="secondary" size="lg">
-                    <Link href="/gallery/sample-event">
-                      Voir la galerie d'exemple
+                    <Link href="/dashboard">
+                      Gérer mes événements
                     </Link>
                   </Button>
                 </div>
