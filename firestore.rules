@@ -34,11 +34,11 @@ service cloud.firestore {
 
         match /media/{mediaId} {
           allow get: if true;
-          allow list: if true;
+          allow list: if true; // Allow public access to list media for an event
 
-          allow create: if isOwner(photographerId) && request.resource.data.photographerId == photographerId && request.resource.data.eventId == eventId;
-          allow update: if isExistingOwner(photographerId) && request.resource.data.photographerId == resource.data.photographerId && request.resource.data.eventId == resource.data.eventId;
-          allow delete: if isExistingOwner(photographerId);
+          allow create: if isOwner(photographerId);
+          allow update: if isOwner(photographerId);
+          allow delete: if isOwner(photographerId);
         }
       }
     }
