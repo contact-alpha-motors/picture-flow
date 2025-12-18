@@ -1,3 +1,4 @@
+
 'use client';
 import {
   Card,
@@ -113,7 +114,7 @@ function EventDetailsClientPage() {
               </div>
               <div className="flex flex-col gap-2 w-full">
                  <Button variant="outline" className="w-full" asChild>
-                    <a href={galleryUrl} target="_blank" rel="noopener noreferrer">
+                    <a href={galleryUrl}>
                         <ExternalLink className="mr-2 h-4 w-4" />
                         Voir la galerie publique
                     </a>
