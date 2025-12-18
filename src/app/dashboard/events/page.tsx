@@ -57,6 +57,9 @@ export default function EventsPage() {
     status?: EventStatus;
   }>(eventsQuery);
 
+  // --- AJOUT DU CONSOLE.LOG ---
+  console.log('[EventsPage] Data from useCollection:', events);
+
   const handleChangeStatus = async (eventId: string, newStatus: EventStatus) => {
     if (!auth.currentUser) return;
     const eventRef = doc(firestore, 'photographers', auth.currentUser.uid, 'events', eventId);
@@ -122,6 +125,7 @@ export default function EventsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Événement</TableHead>
+                    <TableHead>ID (Debug)</TableHead>
                     <TableHead className="hidden sm:table-cell">Statut</TableHead>
                     <TableHead className="hidden md:table-cell">Date</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -131,6 +135,9 @@ export default function EventsPage() {
                   {events.map((event) => (
                     <TableRow key={event.id}>
                       <TableCell className="font-medium">{event.name}</TableCell>
+                      <TableCell>
+                        <code className="text-xs text-muted-foreground">{event.id}</code>
+                      </TableCell>
                       <TableCell className="hidden sm:table-cell">
                         <Badge variant={getStatusVariant(event.status)}>
                           {event.status || 'Brouillon'}
