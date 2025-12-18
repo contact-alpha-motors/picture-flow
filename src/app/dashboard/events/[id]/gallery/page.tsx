@@ -1,26 +1,29 @@
 
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
   ChevronLeft,
   ChevronRight,
-  Ban,
+  UploadCloud,
   Loader,
   Camera,
   X,
+  Trash2,
 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection, query } from 'firebase/firestore';
+import { doc, collection, query, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useParams } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import { v4 as uuidv4 } from 'uuid';
+
 
 type Media = {
     id: string;
@@ -29,14 +32,32 @@ type Media = {
     imageHint: string;
     name: string;
     uploadDate: any;
+    isPlaceholder?: boolean;
 }
+
+// Helper function to get local media
+const getLocalMedia = (eventId: string): Media[] => {
+    if (typeof window === 'undefined') return [];
+    const localMediaJson = localStorage.getItem(`media_${eventId}`);
+    return localMediaJson ? JSON.parse(localMediaJson) : [];
+}
+
+// Helper function to save local media
+const saveLocalMedia = (eventId: string, media: Media[]) => {
+    if (typeof window === 'undefined') return;
+    const placeholderMedia = media.filter(m => m.isPlaceholder);
+    localStorage.setItem(`media_${eventId}`, JSON.stringify(placeholderMedia));
+}
+
 
 export default function EventGalleryManagementPage() {
   const params = useParams<{ id: string }>();
   const eventId = params.id;
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
+  const [allMediaItems, setAllMediaItems] = useState<Media[]>([]);
 
   const firestore = useFirestore();
 
@@ -52,29 +73,76 @@ export default function EventGalleryManagementPage() {
     return query(collection(firestore, 'events', eventId, 'media'));
   }, [firestore, eventId]);
 
-  const { data: mediaItems, isLoading: isLoadingMedia } = useCollection<Media>(mediaQuery);
+  const { data: firestoreMedia, isLoading: isLoadingMedia } = useCollection<Omit<Media, 'isPlaceholder'>>(mediaQuery);
+
+  // Combine firestore and local media
+  useEffect(() => {
+    if (isLoadingMedia || !eventId) return;
+    
+    const localMedia = getLocalMedia(eventId);
+    const combined = [
+      ...(firestoreMedia || []).map(m => ({...m, isPlaceholder: false})),
+      ...localMedia
+    ].filter((v,i,a)=>a.findIndex(t=>(t.id === v.id))===i); // remove duplicates
+
+    setAllMediaItems(combined);
+
+  }, [firestoreMedia, isLoadingMedia, eventId]);
 
 
-  const handleUploadClick = () => {
-    toast({
-        variant: "default",
-        title: "Fonctionnalité bientôt disponible",
-        description: "L'intégration du stockage de fichiers sera bientôt finalisée."
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files || files.length === 0 || !eventId) return;
+
+    const newMediaPromises = Array.from(files).map(file => {
+      return new Promise<Media>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const newMediaItem: Media = {
+            id: uuidv4(),
+            url: e.target?.result as string,
+            description: file.name,
+            name: file.name,
+            imageHint: 'placeholder image',
+            uploadDate: new Date().toISOString(),
+            isPlaceholder: true
+          };
+          resolve(newMediaItem);
+        };
+        reader.readAsDataURL(file);
+      });
     });
-  }
+    
+    Promise.all(newMediaPromises).then(newMediaItems => {
+        setAllMediaItems(currentMedia => {
+            const updatedMedia = [...currentMedia, ...newMediaItems];
+            saveLocalMedia(eventId, updatedMedia);
+            return updatedMedia;
+        });
+        toast({
+            title: `${newMediaItems.length} photo(s) ajouté(s)`,
+            description: "Ceci est une simulation. Les photos ne sont pas envoyées au serveur."
+        });
+    });
+
+    // Reset file input
+    if(fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
 
   const showNextImage = useCallback(() => {
-    if (selectedImageIndex !== null && mediaItems) {
-      setSelectedImageIndex((prev) => (prev! + 1) % mediaItems.length);
+    if (selectedImageIndex !== null && allMediaItems) {
+      setSelectedImageIndex((prev) => (prev! + 1) % allMediaItems.length);
     }
-  }, [selectedImageIndex, mediaItems]);
+  }, [selectedImageIndex, allMediaItems]);
 
   const showPrevImage = useCallback(() => {
-    if (selectedImageIndex !== null && mediaItems) {
-      setSelectedImageIndex((prev) => (prev! - 1 + mediaItems.length) % mediaItems.length);
+    if (selectedImageIndex !== null && allMediaItems) {
+      setSelectedImageIndex((prev) => (prev! - 1 + allMediaItems.length) % allMediaItems.length);
     }
-  }, [selectedImageIndex, mediaItems]);
+  }, [selectedImageIndex, allMediaItems]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -89,7 +157,7 @@ export default function EventGalleryManagementPage() {
 
   const isLoading = isLoadingEvent || isLoadingMedia;
 
-  if (isLoading && !mediaItems) {
+  if (isLoading && allMediaItems.length === 0) {
     return <div className="flex h-full w-full items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
   
@@ -105,33 +173,41 @@ export default function EventGalleryManagementPage() {
       <Card>
         <CardHeader>
             <CardTitle className="font-headline">Télécharger de nouveaux médias</CardTitle>
-            <CardDescription>Le téléversement est temporairement désactivé.</CardDescription>
+            <CardDescription>Ajoutez des photos à votre événement. Les fichiers sont stockés localement pour la démo.</CardDescription>
         </CardHeader>
         <CardContent>
             <div 
                 className="flex items-center justify-center w-full relative group"
-                onClick={handleUploadClick}
+                onClick={() => fileInputRef.current?.click()}
             >
-                <div className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-not-allowed bg-secondary/50">
+                <div className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer hover:bg-secondary/50 transition-colors">
                     <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center">
-                        <Ban className="w-8 h-8 mb-4 text-muted-foreground" />
-                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Téléversement désactivé</span></p>
-                        <p className="text-xs text-muted-foreground">La gestion des fichiers sera bientôt disponible.</p>
+                        <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
+                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Cliquez pour télécharger</span> ou glissez-déposez</p>
+                        <p className="text-xs text-muted-foreground">PNG, JPG (MAX. 800x400px)</p>
                     </div>
                 </div>
             </div>
+            <input 
+                type="file" 
+                ref={fileInputRef} 
+                multiple 
+                accept="image/png, image/jpeg"
+                className="hidden" 
+                onChange={handleFileSelect}
+            />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
             <CardTitle className="font-headline">Médias de l'événement</CardTitle>
-            <CardDescription>{mediaItems?.length || 0} médias trouvés.</CardDescription>
+            <CardDescription>{allMediaItems?.length || 0} médias trouvés.</CardDescription>
         </CardHeader>
         <CardContent>
-            {mediaItems && mediaItems.length > 0 ? (
+            {allMediaItems && allMediaItems.length > 0 ? (
                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                 {mediaItems.map((item, index) => (
+                 {allMediaItems.map((item, index) => (
                      <div 
                          key={item.id} 
                          className="aspect-square relative group overflow-hidden rounded-md cursor-pointer"
@@ -145,6 +221,11 @@ export default function EventGalleryManagementPage() {
                          data-ai-hint={item.imageHint}
                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                      />
+                      {item.isPlaceholder && (
+                          <div className="absolute top-1 left-1 bg-primary text-primary-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                            DEMO
+                          </div>
+                      )}
                      <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
                      </div>
                  ))}
@@ -159,12 +240,12 @@ export default function EventGalleryManagementPage() {
       </Card>
       
 
-      {selectedImageIndex !== null && mediaItems && mediaItems[selectedImageIndex] && (
+      {selectedImageIndex !== null && allMediaItems && allMediaItems[selectedImageIndex] && (
         <Dialog open={selectedImageIndex !== null} onOpenChange={(isOpen) => !isOpen && setSelectedImageIndex(null)}>
           <DialogContent className="max-w-5xl h-full max-h-[95vh] p-0 bg-transparent border-none flex items-center justify-center">
             <Image
-              src={mediaItems[selectedImageIndex].url}
-              alt={mediaItems[selectedImageIndex].description || 'Media'}
+              src={allMediaItems[selectedImageIndex].url}
+              alt={allMediaItems[selectedImageIndex].description || 'Media'}
               width={1600}
               height={1200}
               className="object-contain max-w-full max-h-[90vh] rounded-lg"
@@ -199,3 +280,5 @@ export default function EventGalleryManagementPage() {
     </div>
   );
 }
+
+    
