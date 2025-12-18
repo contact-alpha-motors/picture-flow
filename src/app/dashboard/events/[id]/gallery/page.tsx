@@ -4,22 +4,29 @@
 import { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import {
   ChevronLeft,
   ChevronRight,
   UploadCloud,
   X,
   Loader,
+  Camera,
 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, collection, query } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useParams } from 'next/navigation';
+
+type Media = {
+    id: string;
+    url: string;
+    description: string;
+    imageHint: string;
+}
 
 export default function EventGalleryManagementPage() {
   const params = useParams<{ id: string }>();
@@ -34,21 +41,27 @@ export default function EventGalleryManagementPage() {
     return doc(firestore, 'photographers', auth.currentUser.uid, 'events', eventId);
   }, [firestore, auth.currentUser, eventId]);
 
-  const { data: event, isLoading } = useDoc<{ name: string }>(eventRef);
+  const { data: event, isLoading: isLoadingEvent } = useDoc<{ name: string, photographerId: string }>(eventRef);
 
-  const mediaItems = PlaceHolderImages.filter(p => p.id.startsWith('wedding-'));
+  const mediaQuery = useMemoFirebase(() => {
+    if (!event?.photographerId || !eventId) return null;
+    return query(collection(firestore, 'photographers', event.photographerId, 'events', eventId, 'media'));
+  }, [firestore, event, eventId]);
+
+  const { data: mediaItems, isLoading: isLoadingMedia } = useCollection<Media>(mediaQuery);
+
 
   const showNextImage = useCallback(() => {
-    if (selectedImageIndex !== null) {
+    if (selectedImageIndex !== null && mediaItems) {
       setSelectedImageIndex((prev) => (prev! + 1) % mediaItems.length);
     }
-  }, [selectedImageIndex, mediaItems.length]);
+  }, [selectedImageIndex, mediaItems]);
 
   const showPrevImage = useCallback(() => {
-    if (selectedImageIndex !== null) {
+    if (selectedImageIndex !== null && mediaItems) {
       setSelectedImageIndex((prev) => (prev! - 1 + mediaItems.length) % mediaItems.length);
     }
-  }, [selectedImageIndex, mediaItems.length]);
+  }, [selectedImageIndex, mediaItems]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -61,8 +74,10 @@ export default function EventGalleryManagementPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedImageIndex, showNextImage, showPrevImage]);
 
+  const isLoading = isLoadingEvent || isLoadingMedia;
+
   if (isLoading) {
-    return <div className="flex justify-center items-center"><Loader className="h-8 w-8 animate-spin" /></div>;
+    return <div className="flex h-full w-full items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
   
   return (
@@ -85,7 +100,7 @@ export default function EventGalleryManagementPage() {
                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
                     <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
                     <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Cliquez pour télécharger</span> ou glissez-déposez</p>
-                    <p className="text-xs text-muted-foreground">Photos et vidéos</p>
+                    <p className="text-xs text-muted-foreground">Photos et vidéos (Bientôt disponible)</p>
                 </div>
                 <input id="dropzone-file" type="file" className="hidden" multiple disabled />
             </label>
@@ -96,30 +111,32 @@ export default function EventGalleryManagementPage() {
       <Card>
         <CardHeader>
             <CardTitle className="font-headline">Médias de l'événement</CardTitle>
-            <CardDescription>{mediaItems.length} médias trouvés.</CardDescription>
+            <CardDescription>{mediaItems?.length || 0} médias trouvés.</CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {mediaItems.map((item, index) => (
-                <div 
-                    key={item.id} 
-                    className="aspect-square relative group overflow-hidden rounded-md cursor-pointer"
-                    onClick={() => setSelectedImageIndex(index)}
-                >
-                <Image
-                    src={item.imageUrl}
-                    alt={item.description}
-                    fill
-                    className="object-cover transition-transform duration-300 group-hover:scale-110"
-                    data-ai-hint={item.imageHint}
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                />
-                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-            ))}
-            </div>
-            {mediaItems.length === 0 && (
+            {mediaItems && mediaItems.length > 0 ? (
+                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                 {mediaItems.map((item, index) => (
+                     <div 
+                         key={item.id} 
+                         className="aspect-square relative group overflow-hidden rounded-md cursor-pointer"
+                         onClick={() => setSelectedImageIndex(index)}
+                     >
+                     <Image
+                         src={item.url}
+                         alt={item.description || 'Media'}
+                         fill
+                         className="object-cover transition-transform duration-300 group-hover:scale-110"
+                         data-ai-hint={item.imageHint}
+                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                     />
+                     <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+                     </div>
+                 ))}
+                 </div>
+            ) : (
                  <div className="text-center py-12 text-muted-foreground">
+                    <Camera className="mx-auto h-12 w-12 mb-4" />
                     <p>Aucun média n'a encore été téléchargé pour cet événement.</p>
                 </div>
             )}
@@ -127,12 +144,12 @@ export default function EventGalleryManagementPage() {
       </Card>
       
 
-      {selectedImageIndex !== null && (
+      {selectedImageIndex !== null && mediaItems && mediaItems[selectedImageIndex] && (
         <Dialog open={selectedImageIndex !== null} onOpenChange={() => setSelectedImageIndex(null)}>
           <DialogContent className="max-w-5xl h-full max-h-[95vh] p-0 bg-transparent border-none flex items-center justify-center">
             <Image
-              src={mediaItems[selectedImageIndex].imageUrl}
-              alt={mediaItems[selectedImageIndex].description}
+              src={mediaItems[selectedImageIndex].url}
+              alt={mediaItems[selectedImageIndex].description || 'Media'}
               width={1600}
               height={1200}
               className="object-contain max-w-full max-h-[90vh] rounded-lg"
@@ -167,3 +184,5 @@ export default function EventGalleryManagementPage() {
     </div>
   );
 }
+
+    
