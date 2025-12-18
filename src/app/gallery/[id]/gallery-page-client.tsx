@@ -110,14 +110,29 @@ export default function GalleryPageClient() {
     });
   };
 
-  const handleDownload = (e: React.MouseEvent, imageUrl: string) => {
-    e.stopPropagation();
+  const handleDownload = (imageUrl: string) => {
     window.open(imageUrl, '_blank');
+  };
+
+  const handleAddToCartFromLightbox = (itemId: string) => {
+    if (!selectedItems.includes(itemId)) {
+      setSelectedItems(prev => [...prev, itemId]);
+      toast({
+        title: 'Ajouté au panier !',
+        description: 'La photo a été ajoutée à votre panier de sélection.'
+      });
+    }
+    setSelectedImageIndex(null); // Close lightbox after action
   };
 
   if (isLoadingEvent) {
     return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
   }
+  
+  const currentImage = selectedImageIndex !== null ? mediaItems[selectedImageIndex] : null;
+  const isCurrentImagePurchased = currentImage ? purchasedItems.includes(currentImage.id) : false;
+  const isCurrentImageInCart = currentImage ? selectedItems.includes(currentImage.id) : false;
+
 
   return (
     <div className="min-h-screen bg-secondary">
@@ -171,7 +186,7 @@ export default function GalleryPageClient() {
             return (
               <Card key={item.id} className="overflow-hidden group relative">
                 <CardContent className="p-0">
-                  <div className="relative aspect-[3/2] w-full overflow-hidden">
+                  <div className="relative aspect-[3/2] w-full overflow-hidden cursor-pointer" onClick={() => setSelectedImageIndex(index)}>
                     <Image
                       src={item.imageUrl}
                       alt={item.description}
@@ -179,12 +194,10 @@ export default function GalleryPageClient() {
                       className={`object-cover transition-transform duration-300 ${!isPurchased ? 'group-hover:scale-105' : ''}`}
                       data-ai-hint={item.imageHint}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      onClick={() => setSelectedImageIndex(index)}
                     />
                      {!isPurchased && (
                         <div 
                           className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none transition-opacity duration-300 group-hover:bg-black/20"
-                          onClick={() => setSelectedImageIndex(index)}
                         >
                           <ShieldCheck className="w-16 h-16 text-white/50" />
                           <p className="absolute bottom-2 left-2 text-xs text-white/70 font-bold">FOLD Production</p>
@@ -194,7 +207,7 @@ export default function GalleryPageClient() {
 
                   <div className="absolute top-2 right-2 z-10">
                      {isPurchased ? (
-                        <Button size="sm" onClick={(e) => handleDownload(e, item.imageUrl)}>
+                        <Button size="sm" onClick={(e) => { e.stopPropagation(); handleDownload(item.imageUrl);}}>
                             <Download className="mr-2 h-4 w-4" />
                             Télécharger
                         </Button>
@@ -226,20 +239,22 @@ export default function GalleryPageClient() {
         )}
       </main>
 
-       {selectedImageIndex !== null && (
+       {selectedImageIndex !== null && currentImage && (
         <Dialog open={selectedImageIndex !== null} onOpenChange={() => setSelectedImageIndex(null)}>
-          <DialogContent className="max-w-4xl max-h-[90vh] p-0 bg-transparent border-none flex flex-col items-center justify-center">
-            <Image
-                src={mediaItems[selectedImageIndex].imageUrl}
-                alt={mediaItems[selectedImageIndex].description}
-                width={1200}
-                height={800}
-                className="object-contain max-w-full max-h-[80vh] rounded-lg"
-            />
+          <DialogContent className="max-w-5xl h-auto max-h-[95vh] p-0 bg-transparent border-none flex flex-col items-center justify-center">
+            <div className="relative w-full h-auto">
+              <Image
+                  src={currentImage.imageUrl}
+                  alt={currentImage.description}
+                  width={1600}
+                  height={1200}
+                  className="object-contain w-full h-auto max-h-[80vh] rounded-lg"
+              />
+            </div>
              <Button
               variant="ghost"
               size="icon"
-              className="absolute top-2 right-2 text-white bg-black/50 hover:bg-black/75 hover:text-white"
+              className="absolute top-2 right-2 text-white bg-black/50 hover:bg-black/75 hover:text-white z-20"
               onClick={() => setSelectedImageIndex(null)}
             >
               <X className="h-6 w-6" />
@@ -247,7 +262,7 @@ export default function GalleryPageClient() {
             <Button
               variant="ghost"
               size="icon"
-              className="absolute left-2 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75 hover:text-white"
+              className="absolute left-2 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75 hover:text-white z-20"
               onClick={(e) => { e.stopPropagation(); showPrevImage(); }}
             >
               <ChevronLeft className="h-8 w-8" />
@@ -255,11 +270,24 @@ export default function GalleryPageClient() {
             <Button
               variant="ghost"
               size="icon"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75 hover:text-white"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75 hover:text-white z-20"
               onClick={(e) => { e.stopPropagation(); showNextImage(); }}
             >
               <ChevronRight className="h-8 w-8" />
             </Button>
+            <div className="absolute bottom-4 z-20">
+              {isCurrentImagePurchased ? (
+                  <Button size="lg" onClick={() => handleDownload(currentImage.imageUrl)}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Télécharger
+                  </Button>
+              ) : (
+                  <Button size="lg" onClick={() => handleAddToCartFromLightbox(currentImage.id)} disabled={isCurrentImageInCart}>
+                      <ShoppingCart className="mr-2 h-4 w-4" />
+                      {isCurrentImageInCart ? 'Déjà au panier' : 'Ajouter au panier'}
+                  </Button>
+              )}
+            </div>
           </DialogContent>
         </Dialog>
       )}
