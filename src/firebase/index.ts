@@ -9,12 +9,8 @@ import { getStorage } from 'firebase/storage';
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
   if (getApps().length === 0) {
-    // During local development, the config object will be used.
-    // In a production Firebase App Hosting environment, the SDK is automatically
-    // initialized with the correct config.
     initializeApp(firebaseConfig);
   }
-  // If already initialized, return the SDKs with the already initialized App
   return getSdks(getApp());
 }
 
