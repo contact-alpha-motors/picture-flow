@@ -122,7 +122,7 @@ export default function GalleryPageClient() {
         description: 'La photo a été ajoutée à votre panier de sélection.'
       });
     }
-    setSelectedImageIndex(null); // Close lightbox after action
+    // La modale reste ouverte pour permettre de continuer la sélection.
   };
 
   if (isLoadingEvent) {
