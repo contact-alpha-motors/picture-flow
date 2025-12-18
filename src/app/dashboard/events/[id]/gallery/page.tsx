@@ -11,7 +11,6 @@ import {
   X,
   Loader,
   Camera,
-  Trash2,
 } from 'lucide-react';
 import {
   Dialog,
@@ -21,7 +20,7 @@ import { useAuth, useDoc, useFirestore, useMemoFirebase, useCollection, useStora
 import { doc, collection, query, serverTimestamp } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useParams } from 'next/navigation';
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
@@ -72,7 +71,7 @@ export default function EventGalleryManagementPage() {
     const pricePerPhoto = event.pricePerPhoto;
     const mediaCollectionRef = collection(firestore, 'photographers', photographerId, 'events', eventId, 'media');
 
-    for (const file of Array.from(files)) {
+    Array.from(files).forEach(file => {
       const storageRef = ref(storage, `media/${photographerId}/${eventId}/${file.name}`);
       const uploadTask = uploadBytesResumable(storageRef, file);
 
@@ -114,11 +113,12 @@ export default function EventGalleryManagementPage() {
           toast({ title: 'Média téléversé !', description: `${file.name} a été ajouté à la galerie.` });
         }
       );
-    }
+    });
   };
 
   useEffect(() => {
-    if (Object.keys(uploadProgress).length === 0) {
+    const activeUploads = Object.keys(uploadProgress).length > 0;
+    if (!activeUploads) {
       setIsUploading(false);
     }
   }, [uploadProgress]);
@@ -169,7 +169,7 @@ export default function EventGalleryManagementPage() {
         </CardHeader>
         <CardContent>
             <div className="flex items-center justify-center w-full">
-            <label htmlFor="dropzone-file" className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-secondary ${isUploading ? 'cursor-not-allowed' : 'hover:bg-muted'}`}>
+            <label htmlFor="dropzone-file" className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-secondary ${isUploading ? 'cursor-not-allowed opacity-50' : 'hover:bg-muted'}`}>
                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
                     <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
                     <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Cliquez pour télécharger</span> ou glissez-déposez</p>
@@ -178,8 +178,9 @@ export default function EventGalleryManagementPage() {
                 <input id="dropzone-file" type="file" className="hidden" multiple disabled={isUploading} onChange={(e) => handleFileUpload(e.target.files)} accept="image/png, image/jpeg" />
             </label>
             </div>
-            {isUploading && Object.keys(uploadProgress).length > 0 && (
+            {Object.keys(uploadProgress).length > 0 && (
                 <div className="mt-4 space-y-2">
+                    <h3 className="font-semibold">Téléversements en cours...</h3>
                     {Object.entries(uploadProgress).map(([name, progress]) => (
                         <div key={name}>
                             <div className="flex justify-between text-sm">
@@ -231,7 +232,7 @@ export default function EventGalleryManagementPage() {
       
 
       {selectedImageIndex !== null && mediaItems && mediaItems[selectedImageIndex] && (
-        <Dialog open={selectedImageIndex !== null} onOpenChange={() => setSelectedImageIndex(null)}>
+        <Dialog open={selectedImageIndex !== null} onOpenChange={(isOpen) => !isOpen && setSelectedImageIndex(null)}>
           <DialogContent className="max-w-5xl h-full max-h-[95vh] p-0 bg-transparent border-none flex items-center justify-center">
             <Image
               src={mediaItems[selectedImageIndex].url}
@@ -270,3 +271,5 @@ export default function EventGalleryManagementPage() {
     </div>
   );
 }
+
+    
