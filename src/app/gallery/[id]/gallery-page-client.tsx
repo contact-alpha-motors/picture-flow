@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useEffect, useCallback, Suspense } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
@@ -150,7 +150,7 @@ export default function GalleryPageClient() {
     // Keep the lightbox open to allow further browsing.
   };
 
-  const isLoading = isLoadingEvent || !eventId || (event && isLoadingMedia);
+  const isLoading = isLoadingEvent || !eventId;
 
   if (isLoading) {
     return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
@@ -185,6 +185,11 @@ export default function GalleryPageClient() {
         </div>
       );
   }
+  
+  if (isLoadingMedia) {
+    return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
+  }
+
 
   const currentImage = selectedImageIndex !== null && mediaItems ? mediaItems[selectedImageIndex] : null;
   const isCurrentImagePurchased = currentImage ? purchasedItems.includes(currentImage.id) : false;
@@ -355,7 +360,3 @@ export default function GalleryPageClient() {
       )}
     </div>
   );
-
-    
-
-    
