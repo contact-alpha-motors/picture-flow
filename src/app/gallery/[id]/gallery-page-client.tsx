@@ -55,7 +55,7 @@ type Media = {
 
 export default function GalleryPageClient() {
   const params = useParams<{ id: string }>();
-  const { id: eventId } = params;
+  const eventId = params?.id;
 
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [purchasedItems, setPurchasedItems] = useState<string[]>([]);
@@ -150,7 +150,7 @@ export default function GalleryPageClient() {
     // Keep the lightbox open to allow further browsing.
   };
 
-  const isLoading = isLoadingEvent || (event && isLoadingMedia);
+  const isLoading = isLoadingEvent || !eventId || (event && isLoadingMedia);
 
   if (isLoading) {
     return <div className="flex h-screen items-center justify-center"><Loader className="h-8 w-8 animate-spin" /></div>;
@@ -355,5 +355,7 @@ export default function GalleryPageClient() {
       )}
     </div>
   );
+
+    
 
     
