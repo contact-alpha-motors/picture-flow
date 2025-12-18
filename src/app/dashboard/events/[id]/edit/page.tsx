@@ -66,6 +66,10 @@ export default function EditEventPage() {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
+    defaultValues: {
+      eventName: '',
+      pricePerPhoto: 0,
+    }
   });
 
   useEffect(() => {
