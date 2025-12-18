@@ -29,8 +29,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { useAuth, useFirestore } from "@/firebase";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, doc, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, setDoc } from "firebase/firestore";
 import { useState } from "react";
 
 const formSchema = z.object({
@@ -73,13 +72,15 @@ export default function NewEventPage() {
       const photographerId = auth.currentUser.uid;
       const photographerEventsRef = collection(firestore, 'photographers', photographerId, 'events');
       
-      const newEventDoc = await addDocumentNonBlocking(photographerEventsRef, {
+      const newEventData = {
         name: values.eventName,
         eventDate: values.eventDate,
         pricePerPhoto: values.pricePerPhoto,
         photographerId: photographerId,
         status: 'Brouillon' // Default status
-      });
+      };
+
+      const newEventDoc = await addDoc(photographerEventsRef, newEventData);
 
       const eventId = newEventDoc.id;
 

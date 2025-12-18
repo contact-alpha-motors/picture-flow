@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { PlusCircle, MoreHorizontal, Loader, CheckCircle, Archive, FileText } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Loader, CheckCircle, Archive, FileText, Pencil } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -51,6 +51,7 @@ export default function EventsPage() {
   }, [firestore, auth.currentUser]);
 
   const { data: events, isLoading } = useCollection<{
+    id: string;
     name: string;
     eventDate: { toDate: () => Date };
     status?: EventStatus;
@@ -147,7 +148,12 @@ export default function EventsPage() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuItem asChild><Link href={`/dashboard/events/${event.id}`}>Voir les détails</Link></DropdownMenuItem>
-                            <DropdownMenuItem disabled>Modifier</DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                                <Link href={`/dashboard/events/${event.id}/edit`}>
+                                    <Pencil className="mr-2 h-4 w-4" />
+                                    Modifier
+                                </Link>
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuSub>
                               <DropdownMenuSubTrigger>Changer le statut</DropdownMenuSubTrigger>
