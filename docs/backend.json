@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "Event": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Event",
+      "type": "object",
+      "description": "Represents an event for which photos and videos are captured.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Event entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the event."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the event."
+        },
+        "eventDate": {
+          "type": "string",
+          "description": "Date and time of the event.",
+          "format": "date-time"
+        },
+        "qrCode": {
+          "type": "string",
+          "description": "Unique QR code associated with the event."
+        },
+        "photographerId": {
+          "type": "string",
+          "description": "Reference to Photographer. (Relationship: Photographer 1:N Event)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "eventDate",
+        "qrCode",
+        "photographerId"
+      ]
+    },
+    "Media": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Media",
+      "type": "object",
+      "description": "Represents a photo or video uploaded for an event.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Media entity."
+        },
+        "eventId": {
+          "type": "string",
+          "description": "Reference to Event. (Relationship: Event 1:N Media)"
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the media file.",
+          "format": "uri"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of media (photo or video)."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Date and time the media was uploaded.",
+          "format": "date-time"
+        },
+        "isPurchased": {
+          "type": "boolean",
+          "description": "Indicates whether the media has been purchased."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the media."
+        }
+      },
+      "required": [
+        "id",
+        "eventId",
+        "url",
+        "type",
+        "uploadDate",
+        "isPurchased",
+        "price"
+      ]
+    },
+    "Photographer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Photographer",
+      "type": "object",
+      "description": "Represents a photographer who uploads media.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Photographer entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the photographer."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the photographer.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/photographers/{photographerId}",
+        "definition": {
+          "entityName": "Photographer",
+          "schema": {
+            "$ref": "#/backend/entities/Photographer"
+          },
+          "description": "Stores photographer profiles. The 'photographerId' is the Firebase Auth UID.",
+          "params": [
+            {
+              "name": "photographerId",
+              "description": "The Firebase Auth UID of the photographer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/photographers/{photographerId}/events/{eventId}",
+        "definition": {
+          "entityName": "Event",
+          "schema": {
+            "$ref": "#/backend/entities/Event"
+          },
+          "description": "Stores event details. Events are owned by the photographer. Includes 'photographerId' to ensure ownership.",
+          "params": [
+            {
+              "name": "photographerId",
+              "description": "The Firebase Auth UID of the photographer."
+            },
+            {
+              "name": "eventId",
+              "description": "Unique identifier for the event."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/photographers/{photographerId}/events/{eventId}/media/{mediaId}",
+        "definition": {
+          "entityName": "Media",
+          "schema": {
+            "$ref": "#/backend/entities/Media"
+          },
+          "description": "Stores media files associated with events. Includes denormalized 'photographerId' for authorization independence. Contains 'isPurchased' flag for access control. It includes the denormalized `photographerId` from its parent `event` document, thus enabling Authorization Independence.",
+          "params": [
+            {
+              "name": "photographerId",
+              "description": "The Firebase Auth UID of the photographer."
+            },
+            {
+              "name": "eventId",
+              "description": "Unique identifier for the event."
+            },
+            {
+              "name": "mediaId",
+              "description": "Unique identifier for the media file."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to provide a secure and scalable solution for managing events, photographers, and media. It prioritizes Authorization Independence, enabling robust security rules without relying on hierarchical `get()` calls. This is achieved through denormalization, specifically copying relevant authorization data to subcollections where needed.\n\nThe structure is as follows:\n\n*   `/photographers/{photographerId}`: Stores photographer profiles.\n*   `/photographers/{photographerId}/events/{eventId}`: Stores event details. The `eventId` is autogenerated. \n*   `/photographers/{photographerId}/events/{eventId}/media/{mediaId}`: Stores media files associated with events. Contains denormalized `photographerId` for authorization independence and `isPurchased` for access control.\n\n**Authorization Independence (CRITICAL):** The structure avoids hierarchical authorization dependencies (`get()`). Authorization relies solely on `request.auth.uid`.\n\n*   The `media` subcollection under each event will contain the `photographerId`, which allows security rules to authorize based on that denormalized data.\n\n**Clarity of Intent (Debuggability):** The structure makes authorization intent explicit, using clear paths and field names.\n\n**QAPs (Rules are not Filters):**\n\n*   The segregation of events by photographer (`/photographers/{photographerId}/events/{eventId}`) ensures photographers can only list events they own.\n*   The membership model is not required here, because the data model implements a `User 1:N Entity` relationship, where the photographer owns the events, and the events own media assets. The hierarchical paths used in this structure enforces security based on path-based ownership and requires minimal security rules.\n\n**Invariants:** The structure supports the integrity of ownership, timestamps, and denormalized data through security rules that enforce constraints on these fields."
+  }
+}
